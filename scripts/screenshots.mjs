@@ -19,8 +19,8 @@ const stack = await createStack({ appDir: root, profile: 'A' });
 await stack.start();
 const browser = await launchBrowser();
 const waitForBill = (page) => page.waitForSelector('#chit[data-ready="1"][data-view="pay"]');
-const order = async (id, items, amountMinor) => {
-  const res = await fetch(`${stack.baseUrl}/api/orders`, {
+const order = async (id, items, amountMinor, base = stack.baseUrl) => {
+  const res = await fetch(`${base}/api/orders`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ correlationId: id, customerEmail: 'priya.nair@example.com', amountMinor, currency: 'INR', items }),
@@ -79,6 +79,14 @@ try {
     await shot(page, '05-cart-drawer');
     await page.keyboard.press('Escape');
 
+    // Starter kit tile and the footer.
+    await page.locator('.tile[data-id="starter-kit"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.locator('.tile[data-id="starter-kit"]').screenshot({ path: join(out, `${name}-03c-starter-kit.png`) });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(900);
+    await shot(page, '06c-footer');
+
     // Story and footer.
     await page.evaluate(() => window.scrollTo(0, document.getElementById('story').getBoundingClientRect().top + scrollY - 70));
     await page.waitForTimeout(900);
@@ -112,6 +120,39 @@ try {
     await shot(page, '10-failure');
     await stack.sinks.pay.start(stack.sinks.pay.port);
     await context.close();
+  }
+
+  // Other widths: the hero and the success screen at tablet and very wide sizes.
+  for (const [label, viewport] of [['tablet-768', { width: 768, height: 1024 }], ['wide-2560', { width: 2560, height: 1440 }]]) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+    await context.addInitScript(() => sessionStorage.setItem('dabara:intro', '1'));
+    const page = await context.newPage();
+    await page.goto(`${stack.baseUrl}/`);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: join(out, `${label}-01-hero.png`) });
+    await page.locator('.tile[data-id="starter-kit"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(out, `${label}-03-shelf.png`) });
+    await context.close();
+  }
+
+  // A shop that has not finished setting up payments (no payee, no mail server).
+  const bare = await createStack({ appDir: root, profile: 'D' });
+  await bare.start();
+  try {
+    for (const [name, options] of Object.entries(VIEWPORTS)) {
+      const context = await browser.newContext(options);
+      const page = await context.newPage();
+      const id = `dab-20261217-${name.slice(0, 3)}u${Math.random().toString(16).slice(2, 7)}`;
+      await order(id, [{ id: 'dabara-set', qty: 1 }], 64900, bare.baseUrl);
+      await page.goto(`${bare.baseUrl}/checkout/${id}`);
+      await page.waitForSelector('#chit[data-ready="1"][data-view="unavailable"]');
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(out, `${name}-10b-payee-not-configured.png`), fullPage: name === 'mobile' });
+      await context.close();
+    }
+  } finally {
+    await bare.stop();
   }
   console.log(`Screenshots written to ${out}`);
 } finally {

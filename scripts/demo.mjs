@@ -38,7 +38,8 @@ setInterval(() => {
   for (; seenMail < mail.messages.length; seenMail++) {
     const m = mail.messages[seenMail];
     const subject = /^Subject: (.*)$/m.exec(m.raw.toString())?.[1];
-    console.log(`[mail] to ${m.envelope.rcptTo.join(', ')}: ${subject}`);
+    const body = m.raw.toString('latin1').split('\r\n\r\n').slice(1).join('\r\n\r\n').trimEnd().replace(/\r\n/g, '\n    ');
+    console.log(`[mail] to ${m.envelope.rcptTo.join(', ')}: ${subject}\n    ${body}`);
   }
   for (; seenPay < pay.requests.length; seenPay++) console.log(`[pay] ${pay.requests[seenPay].raw.toString()}`);
 }, 300).unref();

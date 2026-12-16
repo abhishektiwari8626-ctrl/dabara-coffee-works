@@ -5,7 +5,11 @@ tea-stall style bill, and receive a receipt by email. Orders are stored in SQLit
 
 ## Requirements
 
-- Node.js 22.13 or newer (the built-in `node:sqlite` module is used, so there is no native build step)
+- Node.js 24 (tested on 24.23 with npm 11). The built-in `node:sqlite` module is used, so there is no native build
+  step. `package.json` allows Node 22.13 or newer, which is the first release where `node:sqlite` works without a
+  flag, but that range is **untested**. On Node 22.x the module is still marked experimental and prints an
+  `ExperimentalWarning` once at startup; it is harmless, and `node --disable-warning=ExperimentalWarning server/index.js`
+  hides it. Node 24.23 prints no warning.
 - npm 10 or newer
 
 ## Setup and start
@@ -37,16 +41,18 @@ Everything is read from environment variables. A `.env` file in the working dire
 |---|---|---|
 | `PORT` | `4101` | HTTP port. |
 | `DATA_DIR` | `./data` | Folder for the SQLite database (`dabara.sqlite`). Keep it on persistent storage. |
-| `MERCHANT_NAME` | `Dabara Coffee Works` | Merchant name shown beside the QR code and placed in the UPI link. |
+| `MERCHANT_NAME` | `Dabara Coffee Works` | Merchant name shown beside the QR code and placed in the UPI link. Any text is safe in the pages; in the plain-ASCII receipt body accents are folded (`Kāpi` becomes `Kapi`) and the `From` name is quoted or MIME-encoded. |
 | `CLIENT_UPI_VPA` | none | The shop owner's UPI payee address. With no value there is no QR code and no receipts. |
 | `CLIENT_SMTP_HOST` | none | The shop owner's mail server host. Receipts are sent here and nowhere else. |
 | `CLIENT_SMTP_PORT` | none | The mail server's port. No TLS or login is used, so point it at a trusted local relay. |
 | `PAYMENT_SINK_URL` | none | URL that receives the payment confirmation callback (`POST`, JSON). |
-| `AFTERDEV_TEST_MODE` | off | Set to exactly `1` to enable the payment simulation endpoint and button. Leave it off in production. |
+| `AFTERDEV_TEST_MODE` | off | Set to exactly `1` (no spaces, no other value) to enable the payment simulation endpoint and button. Leave it off in production. |
 | `AGENCY_SMTP_HOST`, `AGENCY_SMTP_PORT`, `AGENCY_UPI_VPA` | none | Accepted in the environment but never read. The shop only ever uses the `CLIENT_*` settings. |
 
-If a setting the checkout needs is missing, the shop still starts. Orders are saved, the bill page explains
-that payments are not set up, and confirming a payment fails with a clear message instead of pretending.
+If a setting the checkout needs is missing, the shop still starts. Orders are saved, the bill page tells the
+shopper in plain words that payments are not set up (and offers no QR code or payment button), and confirming a
+payment fails with a clear message instead of pretending. The names of the missing settings are written to the
+server log, never shown to shoppers.
 
 ## HTTP interface
 
@@ -68,7 +74,16 @@ The UPI link has the form
 
 The receipt is a plain-text email to the customer's address with the subject `Your Dabara receipt ORD-1042`.
 Its body starts with the lines `correlationId:`, `orderId:`, `recipient:`, `amountMinor:` and `currency:`,
-followed by a short human-readable receipt.
+followed by a short human-readable receipt. The message is 7-bit ASCII with CRLF line ends and is written to the
+wire exactly as composed.
+
+Two behaviours worth knowing:
+
+- The payee in `upiUri` and the QR code is taken from `CLIENT_UPI_VPA` when an order is **read**, not frozen when
+  it is created. Changing the variable and restarting changes the payee shown for orders that are still unpaid.
+- `GET /api/orders/:correlationId` and the bill page return the customer's email address to anyone who knows the
+  correlation id. The storefront's ids carry about 32 random bits a day; this is a demo-grade privacy level, not
+  one for a shop holding real customer data.
 
 ## Data
 
@@ -86,7 +101,9 @@ npm test
 `npm test` needs no network. It starts real copies of the shop on free ports with temporary data folders,
 a real SMTP server and a payment listener to observe them, and a small independent judge (`tests/harness`).
 The browser tests use a Chrome, Edge or Chromium that is already installed (set `CHROME_PATH` to choose one);
-without a browser they are skipped, and `REQUIRE_BROWSER=1` turns that skip into a failure.
+without a browser they are skipped, and `REQUIRE_BROWSER=1` turns that skip into a failure. The four-profile
+matrix test does the same, and `npm run verify:tags` refuses to run (exit code 2) without a browser, because it
+decodes the QR code a browser paints.
 
 - `tests/unit`: UPI links, configuration, the judge's own failure cases.
 - `tests/integration`: the HTTP interface, duplicate protection, fail-closed behaviour, and the four-profile
@@ -95,7 +112,8 @@ without a browser they are skipped, and `REQUIRE_BROWSER=1` turns that skip into
   shopping flow, reduced motion, keyboard focus, layout shift, same-origin requests and an axe accessibility scan.
 
 `npm run verify:tags` runs the same four-profile matrix against the working tree, or against git refs you name.
-Run `node scripts/screenshots.mjs` to regenerate the screenshots in `screenshots/`.
+[docs/HARNESS.md](docs/HARNESS.md) explains what the matrix does and does not prove.
+Run `node scripts/screenshots.mjs` to regenerate the screenshots in `screenshots/` (not tracked by git).
 
 ## Layout
 
@@ -103,5 +121,6 @@ Run `node scripts/screenshots.mjs` to regenerate the screenshots in `screenshots
 server/    config, database, orders, UPI links, QR rendering, mail, payment callback, routes
 public/    pages, CSS, ES modules and art (no bundler); catalog.js is shared with the server
 tests/     unit, integration, browser tests and the reusable harness (tests/harness)
+docs/      HARNESS.md: how the verification matrix works
 scripts/   demo.mjs, screenshots.mjs, verify-tags.mjs
 ```
