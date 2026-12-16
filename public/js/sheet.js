@@ -1,7 +1,7 @@
 import { formatINR, getProduct } from './catalog.js';
 import { productArt } from './art.js';
 import { cart } from './cart.js';
-import { trapFocus, setBackgroundInert, reducedMotion, toast, lockScroll } from './dom.js';
+import { containFocus, setBackgroundInert, reducedMotion, toast, lockScroll } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,7 +40,7 @@ export function initSheet({ lenisRef }) {
     setBackgroundInert(true);
     lockScroll(true);
     lenisRef.get()?.stop();
-    release = trapFocus(sheet);
+    release = containFocus(sheet);
     $('sheet-close').focus({ preventScroll: true });
   }
 

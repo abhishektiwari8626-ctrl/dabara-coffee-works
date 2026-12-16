@@ -188,7 +188,7 @@ test('an unknown bill link shows a calm not-found state', opts, async () => {
   await context.close();
 });
 
-test('the cart drawer traps focus, closes on Escape and returns focus', opts, async () => {
+test('the cart drawer keeps focus inside, closes on Escape and returns focus', opts, async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await skipIntro(context);
   const page = await context.newPage();

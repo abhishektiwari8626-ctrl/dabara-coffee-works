@@ -1,7 +1,7 @@
 import { formatINR } from './catalog.js';
 import { productArt } from './art.js';
 import { cart } from './cart.js';
-import { trapFocus, setBackgroundInert, reducedMotion, lockScroll } from './dom.js';
+import { containFocus, setBackgroundInert, reducedMotion, lockScroll } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -66,7 +66,7 @@ export function initDrawer({ lenisRef }) {
       drawer.classList.add('is-open');
       scrim.classList.add('is-open');
     });
-    release = trapFocus(drawer);
+    release = containFocus(drawer);
     (cart.count() ? $('cart-close') : body.querySelector('button') || $('cart-close')).focus({ preventScroll: true });
   }
 

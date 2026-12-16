@@ -11,7 +11,7 @@ const finish = () => {
 
 /**
  * First visit in a session only: a short pour fills the cup, the curtain lifts, hero lines slide up.
- * Skippable with a click, a tap or any key. Never traps focus.
+ * Skippable with a click, a tap or any key. Never holds focus.
  */
 export function playIntro(gsap) {
   const root = document.documentElement;

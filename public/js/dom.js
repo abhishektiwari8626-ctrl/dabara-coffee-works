@@ -1,4 +1,4 @@
-// Small shared helpers: reduced motion, focus trapping, inert background, toast.
+// Small shared helpers: reduced motion, focus containment, inert background, toast.
 
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -8,8 +8,8 @@ export function focusables(root) {
   return [...root.querySelectorAll(FOCUSABLE)].filter((el) => !el.closest('[hidden]') && el.getClientRects().length > 0);
 }
 
-/** Keep Tab and Shift+Tab inside `root` while it is open. Returns a function that removes the trap. */
-export function trapFocus(root) {
+/** Keep Tab and Shift+Tab inside `root` while it is open. Returns a function that releases it. */
+export function containFocus(root) {
   const onKey = (event) => {
     if (event.key !== 'Tab') return;
     const items = focusables(root);
