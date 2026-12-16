@@ -8,6 +8,7 @@ imports the app's own code, so the same checks run against any checkout of the p
 npm test                        # unit, integration, browser and matrix tests
 npm run verify:tags             # the matrix against the working tree
 npm run verify:tags -- <ref>... # the matrix against each git ref (exported to a temporary folder)
+npm run verify:tags -- --all-tags --expect expected.json   # each ref against the verdicts a file expects for it
 ```
 
 `verify:tags` exits `0` when every check matched what a clean build must produce, `1` when something differed,
@@ -82,3 +83,27 @@ judge than a full verification service: it has one clock, no coverage accounting
 - The sinks accept all mail by default; `SmtpSink.mode` (`'refuse-rcpt'`, `'refuse-data'`) and stopping a sink are
   the fault injection available.
 - The checks read the app's public HTTP interface; they cannot see inside its process.
+
+## Comparing refs with expected verdicts (`--expect`)
+
+`--expect <file.json>` prints, for every ref, a table of expected against actual verdicts and exits `0` only when
+every row of every ref matches. The file maps a ref to the *deviations from a clean build* it is expected to show:
+
+```json
+{
+  "some-tag": {
+    "A": { "R-05a": "FAIL/PAYEE_MISMATCH+PAYEE_IS_AGENCY_VPA" },
+    "withdrawalReading": "CLIENT_GAP"
+  }
+}
+```
+
+A verdict is `OUTCOME/PRIMARY_CODE`, optionally followed by `+NOTE` to pin the secondary notes (an expected pass
+must have none; an expected failure with no pinned notes tolerates any). Everything an entry does not mention is held
+to the clean expectation, so an extra deviation is a mismatch. A ref with no entry is compared to a clean build, and
+keys starting with `_` are comments. The pseudo-criteria `evidence:egress` and `evidence:agency-mail` cover
+unexpected outbound connections and any contact with the hosting-side mail sink.
+
+The checks always come from the checkout the script runs in, never from the ref being examined: run it from a clean
+checkout of `main`, and the ref only supplies the app (`server/`, `public/`) it exports. Exit codes: `0` all rows
+match, `1` something differs, `2` the check could not run (no browser, or an unreadable expectation file).
