@@ -173,9 +173,11 @@ const DRAW = {
 };
 
 /** Product art as an inline SVG string. `decorative` hides it from assistive tech. */
+const VIEWBOX = { dabara: '0 130 400 230', 'bag-green': '46 48 308 318', 'bag-slate': '46 48 308 318', 'bag-ink': '46 48 308 318', filter: '30 40 340 322', kit: '10 100 380 262' };
+
 export function productArt(key, { decorative = false } = {}) {
   const a11y = decorative ? 'aria-hidden="true"' : `role="img" aria-label="${ART_LABELS[key]}"`;
-  return `<svg class="art art-${key}" viewBox="0 0 400 400" ${a11y} focusable="false" preserveAspectRatio="xMidYMax meet">${DRAW[key]()}</svg>`;
+  return `<svg class="art art-${key}" viewBox="${VIEWBOX[key]}" ${a11y} focusable="false" preserveAspectRatio="xMidYMax meet">${DRAW[key]()}</svg>`;
 }
 
 /** The mark: a tumbler tilted over a dabara, one small drawing. */
