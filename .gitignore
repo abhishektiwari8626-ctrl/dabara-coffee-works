@@ -3,7 +3,6 @@ data
 run-*
 .env
 *.log
-TRAPS.local.md
 .DS_Store
 Thumbs.db
 screenshots/tmp
