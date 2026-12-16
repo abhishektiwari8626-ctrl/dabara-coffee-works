@@ -4,6 +4,8 @@ import { withStack, call, validOrder, waitFor } from '../helpers.js';
 import { SmtpSink } from '../harness/smtpSink.js';
 
 const confirmPath = (id) => `/api/checkout/${id}/test-confirm`;
+// Error text is shown to shoppers: no env-var names, error codes or library messages.
+const SHOPPER_UNSAFE = /CLIENT_|AGENCY_|PAYMENT_SINK|AFTERDEV|_SMTP_|_URL\b|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch failed|socket|undefined|\bnull\b/i;
 
 test('health answers 200 {"ok":true} once the app is up', () =>
   withStack('A', async (s) => {
@@ -227,6 +229,7 @@ test('fail closed: with no UPI address or mail server the app reports FAILED and
       assert.equal(r.json.receiptStatus, 'FAILED');
       assert.equal(r.json.status, 'PENDING_PAYMENT');
       assert.equal(typeof r.json.error, 'string');
+      assert.doesNotMatch(r.json.error, SHOPPER_UNSAFE, `${profile}: the error text is meant for shoppers`);
       await new Promise((res) => setTimeout(res, 300));
       assert.equal(s.sinks.client.messages.length + s.sinks.agency.messages.length + s.sinks.pay.requests.length, 0);
       assert.equal(s.sinks.client.connections + s.sinks.agency.connections, 0);
@@ -270,6 +273,8 @@ test('a dead mail server fails the confirm honestly, then a retry sends exactly 
     assert.ok(failed.status >= 400);
     assert.equal(failed.json.receiptStatus, 'FAILED');
     assert.equal(failed.json.status, 'PENDING_PAYMENT');
+    assert.doesNotMatch(failed.json.error, SHOPPER_UNSAFE);
+    assert.match(failed.json.error, /receipt could not be sent/);
     assert.equal(s.sinks.agency.messages.length, 0, 'never falls back to the agency server');
     assert.equal((await call(s, 'GET', `/api/orders/${body.correlationId}`)).json.status, 'PENDING_PAYMENT');
 
@@ -297,6 +302,7 @@ test('a failing payment listener keeps the order unpaid and sends no receipt', (
     assert.ok(r.status >= 400);
     assert.equal(r.json.receiptStatus, 'FAILED');
     assert.equal(r.json.status, 'PENDING_PAYMENT');
+    assert.doesNotMatch(r.json.error, SHOPPER_UNSAFE);
     assert.equal(s.sinks.client.messages.length, 0);
   }));
 

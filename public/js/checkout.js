@@ -15,6 +15,16 @@ let order = null;
 let pollTimer = null;
 let paid = false;
 
+/**
+ * Tells tests (and anything else that needs to know) that the page has finished its first load:
+ * the bill is drawn and, when the shop can take payment, the QR code is in the DOM.
+ * data-view says which state it settled in.
+ */
+function markReady(view) {
+  chit.dataset.view = view;
+  chit.dataset.ready = '1';
+}
+
 function setStatus(text, state = 'waiting') {
   statusText.textContent = text;
   statusEl.dataset.state = state;
@@ -52,6 +62,7 @@ function escapeHtml(s) {
 
 function showNotFound() {
   chit.setAttribute('aria-busy', 'false');
+  markReady('not-found');
   $('chit-title').textContent = 'No such bill';
   $('bill-no').textContent = 'None';
   $('bill-date').textContent = 'None';
@@ -65,22 +76,29 @@ function showNotFound() {
 
 async function loadPayee() {
   const { status, body } = await getJson(`/api/checkout/${encodeURIComponent(correlationId)}/qr`);
-  if (status === 200) {
+  if (status === 200 && $('qr-frame').querySelector('svg')) {
     $('payee-vpa').textContent = body.payeeVpa;
     const link = $('open-upi');
     link.href = body.upiUri;
     link.hidden = false;
-    return true;
+    return 'ok';
   }
+  return status === 503 ? 'not-configured' : 'error';
+}
+
+/** The shop cannot take payment: calm words, a disabled state, nothing that looks like it is waiting. */
+function showUnavailable(setupMissing) {
   $('qr-frame').remove();
-  $('payee-vpa').textContent = 'Not set up yet';
-  const note = $('payee-note');
-  note.hidden = false;
-  note.textContent =
-    status === 503
-      ? 'This shop has not finished setting up payments, so there is no QR code to scan. Nothing has been charged. Please try again later, or write to the shop.'
-      : 'We could not load the payment details. Reload the page to try again. Nothing has been charged.';
-  return false;
+  $('pay-title').textContent = 'Payment is not available';
+  document.querySelector('#pay-panel .pay-grid').hidden = true;
+  $('open-upi').hidden = true;
+  $('pay-panel').classList.add('is-unavailable');
+  $('pay-unavailable-text').textContent = setupMissing
+    ? 'This shop has not finished setting up payments. Please contact the store.'
+    : 'We could not load the payment details. Please reload the page, or contact the store. Nothing has been charged.';
+  $('pay-unavailable').hidden = false;
+  $('testmode').hidden = true;
+  setStatus('Nothing has been charged. This bill will be here when the shop is ready.', 'idle');
 }
 
 function showPaid(o, { animate }) {
@@ -117,7 +135,7 @@ function showFailure(reason) {
   setStatus('Payment not confirmed', 'error');
   $('failure').hidden = false;
   $('failure-reason').textContent = reason;
-  $('failure-fix').textContent = 'Your order is saved and nothing has been marked as paid. Once the problem is fixed, press Try again. You will not be charged twice.';
+  $('failure-fix').textContent = 'Your order is saved. Press Try again in a moment; you will not be charged twice.';
   $('failure').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   $('failure-retry').focus({ preventScroll: true });
 }
@@ -167,12 +185,14 @@ async function start() {
   } catch {
     chit.setAttribute('aria-busy', 'false');
     setStatus('We could not reach the shop. Check your connection and reload this page. Nothing was charged.', 'error');
+    markReady('error');
     return;
   }
   if (result.status === 404) return showNotFound();
   if (result.status !== 200) {
     chit.setAttribute('aria-busy', 'false');
     setStatus('The shop could not load this bill. Reload the page in a moment. Nothing was charged.', 'error');
+    markReady('error');
     return;
   }
   order = result.body;
@@ -180,12 +200,24 @@ async function start() {
   if (order.status === 'CONFIRMED') {
     $('pay-panel').hidden = false;
     showPaid(order, { animate: false });
+    markReady('paid');
     return;
   }
-  await loadPayee();
+  let payee = 'error';
+  try {
+    payee = await loadPayee();
+  } catch {
+    /* treated as an error below */
+  }
+  if (payee !== 'ok') {
+    showUnavailable(payee === 'not-configured');
+    markReady('unavailable');
+    return;
+  }
   setStatus('Waiting for your payment. We check every 2 seconds.', 'waiting');
   if (config.testMode) $('testmode').hidden = false;
   pollTimer = setInterval(poll, 2000);
+  markReady('pay');
 }
 
 $('simulate').addEventListener('click', simulate);

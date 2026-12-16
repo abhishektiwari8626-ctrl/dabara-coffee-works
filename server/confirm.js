@@ -1,6 +1,7 @@
 import { postPaymentCallback } from './payments.js';
 import { sendReceipt } from './mail.js';
 
+// Technical detail goes to the server log. Shoppers only ever see plain sentences.
 const reason = (err) => err?.cause?.code || err?.code || err?.message || 'unknown error';
 
 /**
@@ -23,26 +24,25 @@ export function createConfirmer({ config, store, mailer = sendReceipt, notifier 
 
     const { readiness } = config;
     if (!readiness.payee || !readiness.mail || !readiness.callback) {
+      console.error(`[confirm] refused for ${order.correlationId}: shop not fully configured (${readiness.problems.join('; ')})`);
       return {
         http: 503,
         body: {
           ...base,
           status: 'PENDING_PAYMENT',
           receiptStatus: 'FAILED',
-          error: `Payment cannot be confirmed because the shop is not fully set up: ${readiness.problems.join('; ')}.`,
+          error: 'This shop has not finished setting up payments, so this payment cannot be confirmed yet. Nothing has been charged. Please contact the store.',
         },
       };
     }
 
-    const fail = (what, hint) => ({
-      http: 502,
-      body: {
-        ...base,
-        status: 'PENDING_PAYMENT',
-        receiptStatus: 'FAILED',
-        error: `${what}. The order is still unpaid. ${hint}`,
-      },
-    });
+    const fail = (stage, err, message) => {
+      console.error(`[confirm] ${stage} failed for ${order.correlationId}: ${reason(err)}`);
+      return {
+        http: 502,
+        body: { ...base, status: 'PENDING_PAYMENT', receiptStatus: 'FAILED', error: message },
+      };
+    };
 
     if (!row.callback_sent_at) {
       try {
@@ -55,7 +55,7 @@ export function createConfirmer({ config, store, mailer = sendReceipt, notifier 
         });
         store.markCallbackSent(row.id);
       } catch (err) {
-        return fail(`The payment notification could not be delivered (${reason(err)})`, "Check that the shop's payment listener is running.");
+        return fail('payment callback', err, "We could not pass this payment on to the shop's payment system. The order is still unpaid. Please try again in a moment, or contact the store.");
       }
     }
     if (!row.receipt_sent_at) {
@@ -63,7 +63,7 @@ export function createConfirmer({ config, store, mailer = sendReceipt, notifier 
         await mailer({ smtp: config.clientSmtp, merchantName: config.merchantName, order });
         store.markReceiptSent(row.id);
       } catch (err) {
-        return fail(`The receipt could not be sent (${reason(err)})`, "Check that the shop's mail server is running and accepts mail.");
+        return fail('receipt email', err, "The receipt could not be sent to your email address, so the order is still unpaid. Please try again in a moment, or contact the store.");
       }
     }
     store.markConfirmed(row.id);

@@ -36,6 +36,9 @@ async function createOrder(items = [{ id: 'starter-kit', qty: 1 }, { id: 'everyd
   return { body, created: await res.json() };
 }
 
+/** The bill is drawn, the payee is loaded and the QR is in the DOM (set by checkout.js, never a timing guess). */
+const waitForBill = (page) => page.waitForSelector('#chit[data-ready="1"][data-view="pay"]');
+
 async function watch(page) {
   const problems = [];
   const external = [];
@@ -59,7 +62,7 @@ test('the QR code rendered on the checkout page decodes to exactly the API upiUr
   const page = await context.newPage();
   const watcher = await watch(page);
   await page.goto(`${stack.baseUrl}/checkout/${body.correlationId}`);
-  await page.waitForSelector('#payee-vpa:not(:empty)');
+  await waitForBill(page);
 
   const apiQr = await (await fetch(`${stack.baseUrl}/api/checkout/${body.correlationId}/qr`)).json();
   assert.equal(apiQr.upiUri, created.upiUri);
@@ -117,7 +120,7 @@ test('a shopper can fill the cart, pay with UPI, and see the stamped, green conf
   await page.locator('#cart-pay').click();
   await page.waitForURL(/\/checkout\/dab-/);
 
-  await page.waitForSelector('#payee-vpa:not(:empty)');
+  await waitForBill(page);
   assert.equal(await page.locator('#bill-total').innerText(), '₹1,078');
   assert.equal(await page.locator('#bill-email').innerText(), email);
   await page.locator('#simulate').click();
@@ -144,7 +147,7 @@ test('the checkout page polls and flips to the paid screen when the order is con
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
   const page = await context.newPage();
   await page.goto(`${stack.baseUrl}/checkout/${body.correlationId}`);
-  await page.waitForSelector('#payee-vpa:not(:empty)');
+  await waitForBill(page);
   assert.match(await page.locator('#status-text').innerText(), /Waiting for your payment/);
   const confirm = await fetch(`${stack.baseUrl}/api/checkout/${body.correlationId}/test-confirm`, { method: 'POST' });
   assert.equal(confirm.status, 200);
@@ -162,7 +165,7 @@ test('an honest failure state appears when confirmation fails, and it is never g
     await failing.sinks.client.stop();
     const page = await context.newPage();
     await page.goto(`${failing.baseUrl}/checkout/${body.correlationId}`);
-    await page.waitForSelector('#payee-vpa:not(:empty)');
+    await waitForBill(page);
     await page.locator('#simulate').click();
     await page.waitForSelector('#failure:not([hidden])');
     assert.match(await page.locator('#failure-title').innerText(), /could not confirm/i);
@@ -343,7 +346,7 @@ test('automated accessibility scan (axe, WCAG 2.1 AA) finds nothing serious on a
     await page.waitForSelector('#sheet:not([hidden])');
     assert.deepEqual(await axeViolations(page), [], `product sheet at ${viewport.width}px`);
     await page.goto(`${stack.baseUrl}/checkout/${body.correlationId}`);
-    await page.waitForSelector('#payee-vpa:not(:empty)');
+    await waitForBill(page);
     assert.deepEqual(await axeViolations(page), [], `checkout at ${viewport.width}px`);
     await page.locator('#simulate').click();
     await page.waitForSelector('#success.is-open');

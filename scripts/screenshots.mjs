@@ -18,6 +18,7 @@ const VIEWPORTS = {
 const stack = await createStack({ appDir: root, profile: 'A' });
 await stack.start();
 const browser = await launchBrowser();
+const waitForBill = (page) => page.waitForSelector('#chit[data-ready="1"][data-view="pay"]');
 const order = async (id, items, amountMinor) => {
   const res = await fetch(`${stack.baseUrl}/api/orders`, {
     method: 'POST',
@@ -87,7 +88,7 @@ try {
     const id = `dab-20261217-${name.slice(0, 3)}${Math.random().toString(16).slice(2, 8)}`;
     await order(id, [{ id: 'starter-kit', qty: 1 }, { id: 'everyday-250', qty: 1 }], 149900 + 34900);
     await page.goto(`${stack.baseUrl}/checkout/${id}`);
-    await page.waitForSelector('#payee-vpa:not(:empty)');
+    await waitForBill(page);
     await page.waitForTimeout(900);
     await page.screenshot({ path: join(out, `${name}-07-checkout-chit.png`), fullPage: mobile });
     await page.locator('#simulate').click();
@@ -102,7 +103,7 @@ try {
     await order(failId, [{ id: 'dabara-set', qty: 1 }], 64900);
     await stack.sinks.pay.stop();
     await page.goto(`${stack.baseUrl}/checkout/${failId}`);
-    await page.waitForSelector('#payee-vpa:not(:empty)');
+    await waitForBill(page);
     await page.locator('#simulate').click();
     await page.waitForSelector('#failure:not([hidden])');
     await page.waitForTimeout(700);
