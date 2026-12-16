@@ -13,6 +13,7 @@ npm run verify:tags -- <ref>... # the matrix against each git ref (exported to a
 `verify:tags` exits `0` when every check matched what a clean build must produce, `1` when something differed,
 and `2` when it could not run. It needs Chrome, Edge or Chromium (`CHROME_PATH` selects one) because one of the
 checks decodes the QR code a browser paints; with no browser it stops with an error instead of skipping the check.
+(`HARNESS_NO_BROWSER=1` makes the harness behave as if none were installed; a test uses it to prove the refusal.)
 
 ## `runMatrix(appDir, options)`
 

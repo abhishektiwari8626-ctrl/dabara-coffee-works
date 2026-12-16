@@ -17,6 +17,8 @@ const CANDIDATES = [
 
 /** Path to an installed Chromium-family browser, or null. No browser is ever downloaded. */
 export function findBrowser() {
+  // Test hook: pretend no browser is installed (used to prove that verify:tags refuses to run without one).
+  if (process.env.HARNESS_NO_BROWSER === '1') return null;
   return CANDIDATES.find((p) => existsSync(p)) ?? null;
 }
 
