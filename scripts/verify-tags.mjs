@@ -2,7 +2,8 @@
 // Usage:
 //   npm run verify:tags                 verify the working tree
 //   npm run verify:tags -- v1.0 main    verify each ref in a temporary export
-//   npm run verify:tags -- --all-tags   verify every tag in the repository
+//   npm run verify:tags -- --all-tags   verify every tag in the repository except the withheld ones (names starting
+//                                       with blind-), which are neither run nor listed unless named with --ref
 //   npm run verify:tags -- --all-tags --expect <file.json>
 //                                       compare each ref with the verdicts the file expects for it (see
 //                                       tests/harness/expect.js); a ref with no entry is compared to a clean build
@@ -16,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { runMatrix, diffAgainstClean, browserAvailable, parseExpectations, compareToExpectation, formatComparison, parseVerifyArgs } from '../tests/harness/index.js';
+import { runMatrix, diffAgainstClean, browserAvailable, parseExpectations, compareToExpectation, formatComparison, parseVerifyArgs, selectRefs } from '../tests/harness/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -28,9 +29,12 @@ if (parsed.error) {
   process.exit(2);
 }
 const expectFile = parsed.expectFile;
-let refs = parsed.refs;
-if (parsed.allTags) refs.push(...git('tag', '--list').stdout.split('\n').filter(Boolean));
-refs = [...new Set(refs)];
+const tagNames = parsed.allTags ? git('tag', '--list').stdout.split('\n').filter(Boolean) : [];
+let refs = selectRefs({ named: parsed.refs, allTags: parsed.allTags, tagNames });
+if (refs.length === 0 && parsed.allTags) {
+  console.log('There are no tags to check.');
+  process.exit(0);
+}
 if (refs.length === 0) refs = [null];
 
 function exportRef(ref) {
