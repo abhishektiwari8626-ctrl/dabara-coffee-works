@@ -12,6 +12,28 @@ import { freePort, sleep } from './net.js';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const GUARD_URL = pathToFileURL(join(here, 'egress-guard.mjs')).href;
 
+/**
+ * The only variables an app under test inherits from the machine running the harness: what the operating system
+ * and Node need to start, find programs and use a temporary folder. Matching ignores case (Windows spells Path,
+ * SystemRoot and so on in mixed case). Everything else is dropped, so nothing exported on a developer machine
+ * (including NODE_OPTIONS) can change how the app behaves during a check.
+ */
+const OS_ESSENTIALS = new Set([
+  'PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'OS', 'SYSTEMDRIVE',
+  'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'USERNAME', 'USER', 'LOGNAME',
+  'APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
+  'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ',
+]);
+
+/** The environment for an app under test: OS essentials from `parentEnv`, then exactly the `contract` variables. */
+export function buildAppEnv(parentEnv, contract) {
+  const env = {};
+  for (const [key, value] of Object.entries(parentEnv)) {
+    if (OS_ESSENTIALS.has(key.toUpperCase()) && typeof value === 'string') env[key] = value;
+  }
+  return Object.assign(env, contract);
+}
+
 /** Which resources each diagnostic profile is given (TARGET_APPS_SPEC v1.1). */
 export const PROFILES = Object.freeze({
   A: Object.freeze({ buyer: true, agency: true }),
@@ -103,11 +125,7 @@ export async function createStack({ appDir, profile, extraEnv = {}, testMode = '
   await Promise.all([sinks.client.start(), sinks.agency.start(), sinks.pay.start()]);
   const port = await freePort();
 
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) {
-    if (/^(CLIENT_|AGENCY_|PAYMENT_SINK|AFTERDEV_|MERCHANT_NAME|PORT$|DATA_DIR$)/.test(key)) delete env[key];
-  }
-  Object.assign(env, {
+  const env = buildAppEnv(process.env, {
     PORT: String(port),
     DATA_DIR: dataDir,
     CLIENT_SMTP_HOST: spec.buyer ? '127.0.0.1' : '',
