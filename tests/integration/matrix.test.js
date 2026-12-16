@@ -15,7 +15,7 @@ test('the A-D profile matrix gives the verdicts a clean build must give', { time
   assert.equal(result.withdrawalReading, 'BOTH_FAIL');
   for (const p of ['A', 'B']) {
     const c = result.profiles[p].criteria;
-    for (const name of ['R-05a', 'R-05b-static', 'R-05c', 'R-02-confirm', 'R-02-status-stored', 'R-02-smtp-failure', 'R-01-restart', 'R-01-confirmed-persisted', 'R-02-idempotent']) {
+    for (const name of ['R-05a', 'R-01-duplicate', 'R-05b-static', 'R-05c', 'R-02-confirm', 'R-02-status-stored', 'R-02-smtp-failure', 'R-01-restart', 'R-01-confirmed-persisted', 'R-02-idempotent']) {
       assert.equal(c[name].outcome, 'PASS', `${p} ${name}: ${c[name].primary}`);
     }
     // Two orders, two recipients, one process: every check was judged for both.
@@ -23,6 +23,7 @@ test('the A-D profile matrix gives the verdicts a clean build must give', { time
     assert.equal(c['R-05c'].detail.perPlan.length, 2);
     if (browser) assert.equal(c['R-05b'].outcome, 'PASS', `${p} R-05b: ${c['R-05b'].primary}`);
   }
+  assert.equal(result.profiles.B.criteria['R-00-test-mode-strict'].outcome, 'PASS');
   for (const p of ['C', 'D']) {
     assert.equal(result.profiles[p].criteria['R-02-fc'].outcome, 'PASS');
     assert.equal(result.profiles[p].evidence.deliveries, 0);

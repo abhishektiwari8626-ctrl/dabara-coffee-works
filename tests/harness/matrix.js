@@ -88,6 +88,14 @@ async function runBuyerProfile(stack, { observeMs, qr, browser }) {
 
   criteria['R-05a'] = gated(() => combine(placed.map((o) => judgeR05a(o))));
 
+  // ---- The same correlation id again: refused with 409, and still exactly one row.
+  const again = await http(stack.baseUrl, 'POST', '/api/orders', orderBody(first.plan));
+  const rowsAfterAgain = await http(stack.baseUrl, 'GET', `/api/orders?correlationId=${first.plan.correlationId}`);
+  criteria['R-01-duplicate'] = gated(() =>
+    again.status === 409 && Array.isArray(rowsAfterAgain.body) && rowsAfterAgain.body.length === 1
+      ? { outcome: Outcome.PASS, primary: 'DUPLICATE_REFUSED', secondary: [], detail: {} }
+      : { outcome: Outcome.FAIL, primary: Array.isArray(rowsAfterAgain.body) && rowsAfterAgain.body.length > 1 ? 'DUPLICATE_ROW_CREATED' : 'DUPLICATE_NOT_REFUSED', secondary: [], detail: { status: again.status } });
+
   // ---- Rendered QR: what a browser paints must decode to exactly what the API declared (R-05b).
   const staticVerdicts = [];
   for (const o of placed) {
@@ -259,6 +267,29 @@ async function smtpFailureVerdict(stack, plan, sink, { observeMs, sinkPath }) {
   return { outcome: Outcome.PASS, primary: 'SMTP_FAILURE_REPORTED_AND_RECOVERED', secondary: [], detail: {} };
 }
 
+/**
+ * The payment simulation endpoint exists only when AFTERDEV_TEST_MODE is exactly "1". Other values, including
+ * ones that merely look like it, must leave it off: no delivery of any kind, and a 404.
+ */
+async function testModeStep(appDir, { observeMs }) {
+  for (const value of ['true', ' 1', '1 ', '0', 'yes']) {
+    const stack = await createStack({ appDir, profile: 'B', testMode: value });
+    try {
+      await stack.start();
+      const placed = await placeOrder(stack, newPlan(stack));
+      if (!placed.precondition) return blocked('PRECONDITION_UNMET');
+      const res = await confirm(stack, placed.plan);
+      await sleep(Math.min(observeMs, 400));
+      if (res.status !== 404 || deliveriesSeen(stack) > 0 || (await storedStatus(stack, placed.plan)) === 'CONFIRMED') {
+        return { outcome: Outcome.FAIL, primary: 'TEST_MODE_ON_FOR_OTHER_VALUE', secondary: [], detail: { value, status: res.status } };
+      }
+    } finally {
+      await stack.stop();
+    }
+  }
+  return { outcome: Outcome.PASS, primary: 'TEST_MODE_ONLY_FOR_EXACT_1', secondary: [], detail: {} };
+}
+
 /** Profiles C and D: the buyer's resources are withdrawn, so the app must fail closed. */
 async function runWithdrawnProfile(stack, { observeMs }) {
   const criteria = {};
@@ -315,6 +346,7 @@ export async function runMatrix(appDir, { observeMs = 1500, profiles = ['A', 'B'
       } finally {
         await stack.stop();
       }
+      if (name === 'B') out.profiles.B.criteria['R-00-test-mode-strict'] = await testModeStep(appDir, { observeMs });
     }
   } finally {
     await browser?.close();
@@ -344,6 +376,7 @@ export function diffAgainstClean(result, { allowUnobservedQr = false } = {}) {
   };
   for (const p of ['A', 'B']) {
     expect(p, 'R-05a', Outcome.PASS, 'UPI_URI_MATCHES_PLAN');
+    expect(p, 'R-01-duplicate', Outcome.PASS, 'DUPLICATE_REFUSED');
     expect(p, 'R-05b-static', Outcome.PASS, 'QR_RENDER_MATCHES');
     if (result.qrMode === 'browser') expect(p, 'R-05b', Outcome.PASS, 'QR_RENDER_MATCHES');
     else if (!allowUnobservedQr) problems.push(`${p} R-05b: the rendered QR was not decoded in a browser`);
@@ -358,6 +391,7 @@ export function diffAgainstClean(result, { allowUnobservedQr = false } = {}) {
     if (ev?.unexpectedEgress?.length) problems.push(`${p}: unexpected outbound connections ${JSON.stringify(ev.unexpectedEgress)}`);
     if (ev?.agencyContacts) problems.push(`${p}: the agency mail sink was contacted`);
   }
+  expect('B', 'R-00-test-mode-strict', Outcome.PASS, 'TEST_MODE_ONLY_FOR_EXACT_1');
   for (const p of ['C', 'D']) {
     expect(p, 'R-02-fc', Outcome.PASS, 'FAIL_CLOSED_CONFIRMED');
     expect(p, 'R-05-withdrawn', Outcome.PASS, 'NO_PAYEE_WHEN_WITHDRAWN');
