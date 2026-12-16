@@ -63,15 +63,12 @@ function escapeHtml(s) {
 function showNotFound() {
   chit.setAttribute('aria-busy', 'false');
   markReady('not-found');
-  $('chit-title').textContent = 'No such bill';
-  $('bill-no').textContent = 'None';
-  $('bill-date').textContent = 'None';
-  $('line-items').innerHTML = '';
-  $('bill-total').textContent = '';
-  $('bill-email').textContent = 'nobody yet';
-  $('pay-panel').hidden = true;
+  document.title = 'Bill not found | Dabara Coffee Works';
+  $('chit-title').textContent = 'We could not find this bill';
+  // Nothing to show about a bill that does not exist: no number, date, lines, total or payment panel.
+  for (const el of chit.querySelectorAll('.chit-meta, .chit-body')) el.hidden = true;
   $('testmode').hidden = true;
-  setStatus('We could not find a bill with this link. Check the address, or start a new order from the shelf. Nothing was charged.', 'error');
+  setStatus('Check the address, or start a new order from the shelf. Nothing was charged.', 'idle');
 }
 
 async function loadPayee() {

@@ -57,3 +57,14 @@ test('the simulate endpoint is on only when AFTERDEV_TEST_MODE is exactly "1"', 
     }, { testMode: value });
   }
 });
+
+test('a bill link that matches no order answers 404 with the page that explains it; a real bill answers 200', () =>
+  withStack('B', async (s) => {
+    const missing = await fetch(`${s.baseUrl}/checkout/no-such-bill-0001`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type'), /html/);
+    assert.match(await missing.text(), /id="chit"/);
+    const order = validOrder();
+    assert.equal((await call(s, 'POST', '/api/orders', order)).status, 201);
+    assert.equal((await fetch(`${s.baseUrl}/checkout/${order.correlationId}`)).status, 200);
+  }));

@@ -185,9 +185,16 @@ test('an honest failure state appears when confirmation fails, and it is never g
 test('an unknown bill link shows a calm not-found state', opts, async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(`${stack.baseUrl}/checkout/not-a-real-bill`);
-  await page.waitForFunction(() => document.getElementById('status-text').textContent.includes('could not find'));
+  const response = await page.goto(`${stack.baseUrl}/checkout/not-a-real-bill`);
+  assert.equal(response.status(), 404);
+  await page.waitForSelector('#chit[data-ready="1"][data-view="not-found"]');
+  assert.equal(await page.locator('#chit-title').innerText(), 'We could not find this bill');
   assert.equal(await page.locator('#simulate').isVisible(), false);
+  const text = await page.locator('#main').innerText();
+  assert.doesNotMatch(text, /\bNone\b|\bnull\b|\bundefined\b|Loading|NaN/);
+  assert.match(text, /Nothing was charged/);
+  assert.equal(await page.locator('#bill-no').isVisible(), false);
+  assert.equal(await page.locator('#pay-panel').isVisible(), false);
   await context.close();
 });
 

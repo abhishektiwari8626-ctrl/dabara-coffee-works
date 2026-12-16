@@ -57,6 +57,10 @@
   margin-top: 0.8rem;
   font-variation-settings: 'wdth' 90;
 }
+.chit-meta[hidden],
+.chit-body[hidden] {
+  display: none;
+}
 .chit-meta {
   display: flex;
   flex-wrap: wrap;

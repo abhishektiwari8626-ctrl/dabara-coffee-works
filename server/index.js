@@ -96,7 +96,8 @@ export function createApp({ config, db }) {
         .replace('<!--APP_CONFIG-->', () => pageConfig(config))
         .replace('<!--QR_SVG-->', () => qr);
       res.setHeader('Cache-Control', 'no-store');
-      res.type('html').send(html);
+      // The page itself explains a missing bill, but the status says so too.
+      res.status(order ? 200 : 404).type('html').send(html);
     } catch (err) {
       next(err);
     }
