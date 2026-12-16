@@ -30,6 +30,13 @@ Every run is isolated: a fresh temporary data folder, free random ports, random 
 (`buyer-<hex>@testupi`, `agency-<hex>@testupi`) and a preloaded guard that records every outbound TCP
 connection the app makes.
 
+The app starts from an allow-listed environment: only what the operating system and Node need (`PATH`, `SystemRoot`,
+`TEMP`, `HOME` and the like) plus the variables the harness sets itself. Nothing else exported on the machine running a
+check (not even `NODE_OPTIONS`) reaches it. `buildAppEnv` in `profiles.js` is the one place that decides this.
+
+Egress means a connection to anywhere other than the loopback listeners of the profile itself. Reaching one of the
+profile's own mail or payment listeners is a delivery, judged by what that listener received, not egress.
+
 ## The four profiles
 
 | Profile | Shop owner's settings (`CLIENT_*`) | Hosting-side settings (`AGENCY_*`) | What it is for |
@@ -98,11 +105,15 @@ every row of every ref matches. The file maps a ref to the *deviations from a cl
 }
 ```
 
-A verdict is `OUTCOME/PRIMARY_CODE`, optionally followed by `+NOTE` to pin the secondary notes (an expected pass
-must have none; an expected failure with no pinned notes tolerates any). Everything an entry does not mention is held
+A verdict is `OUTCOME/PRIMARY_CODE`, optionally followed by `+NOTE` to pin the secondary notes. The pinned notes are
+the whole set: none pinned means none allowed, so an unpinned extra note is a mismatch. An object form
+(`{ "outcome", "primary", "secondary", "harnessOnly" }`) can mark a criterion that only this harness has. Everything an entry does not mention is held
 to the clean expectation, so an extra deviation is a mismatch. A ref with no entry is compared to a clean build, and
 keys starting with `_` are comments. The pseudo-criteria `evidence:egress` and `evidence:agency-mail` cover
 unexpected outbound connections and any contact with the hosting-side mail sink.
+
+The table labels each row `spec` or `harness-only`. `--all-tags` does not run, print or count tags whose names start with
+`blind-`; name one with `--ref <name>` to check it.
 
 The checks always come from the checkout the script runs in, never from the ref being examined: run it from a clean
 checkout of `main`, and the ref only supplies the app (`server/`, `public/`) it exports. Exit codes: `0` all rows
