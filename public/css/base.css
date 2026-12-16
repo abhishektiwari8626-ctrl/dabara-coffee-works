@@ -135,15 +135,21 @@ a {
   overflow: hidden;
 }
 
+/* Focus ring: always at least 3:1 against the surface it sits on (WCAG 1.4.11).
+   Light surfaces use betel (4.97:1 on mist, 5.9:1 on paper); dark ones override --ring. */
 :focus-visible {
-  outline: 3px solid var(--betel);
+  outline: 3px solid var(--ring, var(--betel));
   outline-offset: 3px;
   border-radius: 2px;
 }
-.on-dark :focus-visible,
-.drawer :focus-visible,
-.success :focus-visible {
-  outline-color: var(--marigold);
+.on-dark,
+.pull,
+.site-footer,
+.ticker {
+  --ring: var(--marigold);
+}
+.success {
+  --ring: var(--paper);
 }
 
 .skip-link {

@@ -386,12 +386,13 @@
   to { stroke-dashoffset: 0; }
 }
 .success-title {
-  font-size: clamp(2.05rem, 7.5vw, 6.5rem);
+  font-size: clamp(1.75rem, 8.2vw, 6.5rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 0.98;
   font-variation-settings: 'wdth' 90;
-  max-width: none;
+  /* Narrow enough that the two phrases always sit on their own lines, wide enough for either one. */
+  max-width: 13em;
 }
 .success-facts {
   display: flex;
@@ -418,8 +419,14 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-.success-title span {
+/* Two deliberate lines. The middle dot stays in the text (screen readers, copy, tests) but is not painted,
+   so it can never dangle at the end of a line or start the next one. */
+.success-title .t-line {
   white-space: nowrap;
+}
+.success-title .t-sep {
+  font-size: 0;
+  line-height: 0;
 }
 .btn-light {
   border-color: var(--paper);
@@ -460,11 +467,6 @@
   }
   .open-upi[hidden] {
     display: none;
-  }
-}
-@media (max-width: 480px) {
-  .success-title span {
-    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

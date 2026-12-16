@@ -127,6 +127,16 @@
   opacity: 0;
 }
 
+/* Below desktop the word fills the width, so the arc would run through it and the copy: it is dropped. */
+@media (max-width: 1000px) {
+  .hero-arc {
+    display: none;
+  }
+  .hero-title {
+    font-size: min(46vw, 40svh);
+  }
+}
+
 @media (max-width: 760px) {
   .hero {
     min-height: 0;
@@ -134,9 +144,6 @@
   }
   .hero-title {
     font-size: min(46vw, 40svh);
-  }
-  .hero-arc {
-    opacity: 0.3;
   }
   .hero-grid {
     grid-template-rows: auto auto auto;
@@ -296,8 +303,15 @@
   max-width: 44ch;
   min-height: 0;
 }
-.is-scrub .pull-steps li:not(.is-active) {
-  opacity: 0.42;
+/* Inactive steps stay readable: titles at 0.62 (5.9:1) and numbers at 0.9 (5.1:1) on decoction, both AA. */
+.is-scrub .pull-steps li:not(.is-active) h3 {
+  opacity: 0.62;
+}
+.is-scrub .pull-steps li:not(.is-active) .step-num {
+  opacity: 0.9;
+}
+.pull-steps h3 {
+  transition: opacity 0.4s var(--ease);
 }
 .is-scrub .step-text {
   grid-template-rows: 0fr;
@@ -397,27 +411,38 @@
 }
 
 @media (max-width: 860px) {
+  /* Phone layout: title, scene, then the active step, centred in the pinned viewport. */
   .pull-pin {
     grid-template-columns: 1fr;
-    align-content: start;
-    gap: 1rem;
-    padding-top: calc(var(--header-h) + 1.25rem);
+    grid-template-rows: auto auto auto auto;
+    align-content: center;
+    gap: 1.25rem;
+    padding-top: calc(var(--header-h) + 1rem);
+    padding-bottom: 1.5rem;
   }
-  .pull-stage {
-    order: -1;
+  .pull-head {
+    display: contents;
   }
   .pull-title {
-    font-size: 2.6rem;
+    order: 1;
+    font-size: clamp(2.6rem, 14vw, 3.6rem);
+  }
+  .pull-stage {
+    order: 2;
   }
   .pull-lede {
     display: none;
   }
-  .is-scrub .pull-lede {
-    display: none;
+  .pull-steps {
+    order: 3;
+  }
+  .pull-progress {
+    order: 4;
   }
   .is-scrub .pull-steps {
     display: grid;
     border-top: 0;
+    margin-top: 0;
   }
   .is-scrub .pull-steps li {
     grid-area: 1 / 1;
@@ -436,9 +461,10 @@
   }
   .pull:not(.is-scrub) .pull-lede {
     display: block;
+    order: 1;
   }
   .pull-scene {
-    max-height: 38svh;
+    max-height: 44svh;
   }
 }
 
@@ -790,6 +816,7 @@
 
 /* ---------- Footer ---------- */
 .site-footer {
+  container-type: inline-size;
   background: var(--decoction);
   color: var(--mist);
   padding: clamp(3rem, 6vw, 6rem) var(--gutter) 2rem;
@@ -798,12 +825,15 @@
 .footer-word {
   font-family: var(--display);
   font-weight: 800;
+  /* Fitted to the content width: at wdth 82 the word is about 2.45em wide. */
   font-size: 27vw;
-  line-height: 0.78;
-  letter-spacing: -0.06em;
+  font-size: calc(100cqw / 2.52);
+  line-height: 0.8;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
   font-variation-settings: 'wdth' 82;
   color: #3a271c;
-  margin: 0 0 clamp(1.5rem, 4vw, 3rem) -0.03em;
+  margin: 0 0 clamp(1.5rem, 4vw, 3rem);
   max-width: none;
   user-select: none;
 }

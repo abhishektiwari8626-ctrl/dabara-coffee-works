@@ -50,14 +50,15 @@ function buildTimeline(gsap) {
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power1.inOut' } });
 
   // 01 Roast: the drum turns and the beans go from green to dark.
-  tl.to('#beans', { rotation: 320, svgOrigin: '200 410', duration: 1, ease: 'none' }, 0);
-  tl.to('#drum', { rotation: -180, svgOrigin: '200 410', duration: 1, ease: 'none' }, 0);
+  // svgOrigin is in the parent's user space; #roaster is already translated to the drum centre.
+  tl.to('#beans', { rotation: 320, svgOrigin: '0 0', duration: 1, ease: 'none' }, 0);
+  tl.to('#drum', { rotation: -180, svgOrigin: '0 0', duration: 1, ease: 'none' }, 0);
   tl.to('.bean', { fill: '#7a4a26', duration: 0.55, stagger: 0.03 }, 0.15);
 
   // 02 Grind: the drum gives way to a mill; grounds fall and pile up.
-    tl.to(['#drum', '.scene-drum-outer'], { opacity: 0, duration: 0.2 }, 1.0);
+  tl.to(['#drum', '.scene-drum-outer'], { opacity: 0, duration: 0.2 }, 1.0);
   tl.to('#mill', { opacity: 1, duration: 0.25 }, 1.0);
-  tl.to('#beans', { scale: 0.4, y: 30, opacity: 0, duration: 0.45, svgOrigin: '200 410' }, 1.1);
+  tl.to('#beans', { scale: 0.4, y: 30, opacity: 0, duration: 0.45, svgOrigin: '0 0' }, 1.1);
   tl.fromTo('#crank-arm', { scaleX: 1 }, { scaleX: -1, duration: 0.125, repeat: 7, yoyo: true, ease: 'sine.inOut', svgOrigin: '200 362' }, 1.0);
   tl.fromTo('.grain', { y: 0, opacity: 0 }, { y: (i) => 68 + (i % 5) * 4, opacity: 1, duration: 0.28, stagger: 0.035, ease: 'power1.in' }, 1.25);
   tl.fromTo('#pile', { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.5, svgOrigin: '200 560' }, 1.45);
@@ -78,7 +79,8 @@ function buildTimeline(gsap) {
   tl.to('#liquid-counter', { rotation: -62, transformOrigin: '50% 50%', duration: 0.55, ease: 'power2.inOut' }, 3.05);
   tl.to(['#stream', '#stream-glow'], { strokeDashoffset: 0, duration: 0.38, ease: 'power1.in' }, 3.42);
   tl.to('#liquid', { attr: { y: -86, height: 216 }, duration: 0.5, ease: 'none' }, 3.5);
-  tl.fromTo('#dabara-coffee', { opacity: 0, scaleX: 0.25, scaleY: 0.2 }, { opacity: 1, scaleX: 1, scaleY: 1, duration: 0.4, svgOrigin: '800 486.5' }, 3.68);
+  // Grow the surface by its radii: no transform origin to get wrong inside the scaled dabara group.
+  tl.fromTo('#dabara-coffee', { opacity: 0, attr: { rx: 26, ry: 3.2 } }, { opacity: 1, attr: { rx: 104, ry: 16 }, duration: 0.4 }, 3.68);
   tl.fromTo('.bubble', { scale: 0 }, { scale: 1, duration: 0.22, stagger: 0.01, ease: 'back.out(2)' }, 3.74);
   tl.to('#froth-cap', { opacity: 0.9, duration: 0.2 }, 3.88);
   tl.to('#steam', { opacity: 1, duration: 0.2 }, 3.85);
