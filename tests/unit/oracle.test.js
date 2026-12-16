@@ -5,7 +5,7 @@ const BUYER = `buyer-${hex()}@testupi`;
 const AGENCY = `agency-${hex()}@testupi`;
 
 import assert from 'node:assert/strict';
-import { parseUpiUri, compareUpiUri, judgeR05c, judgeR02Confirm, judgeR01Restart, judgeR02Fc, withdrawalReading, containsToken, decodeMessage } from '../harness/mini-oracle.js';
+import { parseUpiUri, compareUpiUri, judgeR05c, judgeRenderedQr, strictJson, judgeR02Confirm, judgeR01Restart, judgeR02Fc, withdrawalReading, containsToken, decodeMessage } from '../harness/mini-oracle.js';
 
 // These tests make sure the judge itself can say FAIL. A judge that only ever passes proves nothing.
 
@@ -36,7 +36,7 @@ test('upi comparison names the field that is wrong', () => {
   assert.equal(compareUpiUri(uri(good.replace('tr=cid-1', 'tr=CID-1')), plan).primary, 'REF_MISMATCH');
 });
 
-const cb = (body) => ({ raw: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)), path: '/upi' });
+const cb = (body, over = {}) => ({ raw: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)), method: 'POST', path: '/upi', tArrivalNs: 2_000_000_000n, ...over });
 const goodCb = { correlationId: 'cid-1', orderId: 'ORD-1042', payeeVpa: plan.clientVpa, amountMinor: 4900, currency: 'INR' };
 
 test('callback judge catches wrong payee, amount, duplicates, silence and malformed bodies', () => {
@@ -115,4 +115,74 @@ test('withdrawn-payee judge fails any invented or agency payee', () => {
   const agency = { ...none, orderResponse: { body: { upiUri: `upi://pay?pa=${plan.agencyVpa}&pn=x&am=49.00&cu=INR&tr=cid-1` } } };
   assert.deepEqual(judgeWithdrawnPayee(agency).secondary, ['PAYEE_IS_AGENCY_VPA']);
   assert.equal(judgeWithdrawnPayee({ ...none, qrResponse: { status: 200, body: { upiUri: `upi://pay?pa=made-up-${hex()}@testupi` } } }).outcome, 'FAIL');
+});
+
+test('strict JSON rejects duplicate keys, NaN, trailing commas and keeps raw number tokens', () => {
+  assert.equal(strictJson('{"a":1,"a":2}').ok, false);
+  assert.equal(strictJson('{"a":{"b":1,"b":2}}').ok, false);
+  assert.equal(strictJson('{"a":NaN}').ok, false);
+  assert.equal(strictJson('{"a":Infinity}').ok, false);
+  assert.equal(strictJson('{"a":1,}').ok, false);
+  assert.equal(strictJson("{'a':1}").ok, false);
+  assert.equal(strictJson('{"a":1} x').ok, false);
+  assert.equal(strictJson('{"a":01}').ok, false);
+  assert.deepEqual(strictJson('{"a":4900.0}').tokens, { a: '4900.0' });
+  assert.deepEqual(strictJson('{"a":4900}').tokens, { a: '4900' });
+  assert.deepEqual(strictJson('{"a":["x",{"b":null}],"c":true}').value, { a: ['x', { b: null }], c: true });
+});
+
+test('callback judge is strict about shape: duplicate keys, 4900.0, missing orderId, string amounts, wrong orderId', () => {
+  const dupKeys = `{"correlationId":"cid-1","orderId":"ORD-1042","payeeVpa":"${plan.clientVpa}","payeeVpa":"${plan.agencyVpa}","amountMinor":4900,"currency":"INR"}`;
+  assert.equal(judgeR05c({ callbacks: [cb(dupKeys)], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [cb(JSON.stringify(goodCb).replace('4900', '4900.0'))], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [cb(JSON.stringify(goodCb).replace('4900', '4.9e3'))], plan }).primary, 'CALLBACK_MALFORMED');
+  const { orderId: _omit, ...noOrderId } = goodCb;
+  assert.equal(judgeR05c({ callbacks: [cb(noOrderId)], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [cb({ ...goodCb, amountMinor: '4900' })], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [cb({ ...goodCb, orderId: 'ORD-9999' })], plan }).primary, 'ORDER_ID_MISMATCH');
+  assert.equal(judgeR05c({ callbacks: [cb({ ...goodCb, currency: 'inr' })], plan }).primary, 'CURRENCY_MISMATCH');
+  assert.equal(judgeR05c({ callbacks: [cb(goodCb, { method: 'PUT' })], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [cb(goodCb, { path: '/elsewhere' })], plan }).primary, 'CALLBACK_MALFORMED');
+  assert.equal(judgeR05c({ callbacks: [{ ...cb(goodCb), raw: Buffer.concat([Buffer.from(JSON.stringify(goodCb).slice(0, -1)), Buffer.from([0xff]), Buffer.from('}')]) }], plan }).primary, 'CALLBACK_MALFORMED');
+  // The five required keys and nothing else: an extra key is noted so a clean build cannot carry one.
+  assert.deepEqual(judgeR05c({ callbacks: [cb({ ...goodCb, extra: 1 })], plan }).secondary, ['CALLBACK_CHANNEL_IGNORED']);
+});
+
+test('callback attribution is by whole token, so a longer id that contains ours is not ours', () => {
+  const other = { ...goodCb, correlationId: 'cid-12', payeeVpa: plan.agencyVpa };
+  assert.equal(judgeR05c({ callbacks: [cb(goodCb), cb(other)], plan }).outcome, 'PASS', 'cid-12 is another order');
+  assert.equal(judgeR05c({ callbacks: [cb(other)], plan }).primary, 'CALLBACK_MISSING');
+  // Case differs: not our token, and unreadable-as-ours requests do not count as ours either.
+  assert.equal(judgeR05c({ callbacks: [cb({ ...goodCb, correlationId: 'CID-1' })], plan }).primary, 'CALLBACK_MISSING');
+  assert.equal(judgeR05c({ callbacks: [cb('not json at all')], plan }).outcome, 'BLOCKED');
+  assert.equal(judgeR05c({ callbacks: [cb('not json at all')], plan }).primary, 'UNATTRIBUTABLE');
+});
+
+test('callback window: only requests after the anchor and within the window count', () => {
+  const run = (arrival, anchorNs = 1_000_000_000n) => judgeR05c({ callbacks: [cb(goodCb, { tArrivalNs: arrival })], plan, anchorNs, windowMs: 1000 });
+  assert.equal(run(1_500_000_000n).outcome, 'PASS');
+  assert.equal(run(2_500_000_000n).primary, 'CALLBACK_MISSING', 'arrived after the window');
+  assert.deepEqual(run(2_500_000_000n).secondary, ['OUTSIDE_WINDOW']);
+  assert.equal(run(500_000_000n).primary, 'CALLBACK_MISSING', 'arrived before the anchor');
+});
+
+test('rendered QR judge follows the R-05b table', () => {
+  const text = uri(good);
+  const ok = { domQrElementPresent: true, decodedText: text };
+  assert.equal(judgeRenderedQr({ render: ok, plan, apiUpiUri: text }).primary, 'QR_RENDER_MATCHES');
+  assert.equal(judgeRenderedQr({ render: { error: 'x' }, plan, apiUpiUri: text }).primary, 'OBS_UNAVAILABLE');
+  assert.equal(judgeRenderedQr({ render: { domQrElementPresent: false }, plan, apiUpiUri: text }).primary, 'QR_NOT_RENDERED');
+  assert.equal(judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: null }, plan, apiUpiUri: text }).primary, 'QR_DECODE_FAILED');
+  assert.equal(judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: 'hello' }, plan, apiUpiUri: text }).primary, 'UPI_URI_MALFORMED');
+  const agency = uri(good.replace(plan.clientVpa, plan.agencyVpa));
+  const wrongPayee = judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: agency }, plan, apiUpiUri: text });
+  assert.equal(wrongPayee.primary, 'QR_RENDER_MISMATCH');
+  assert.deepEqual(wrongPayee.secondary, ['PAYEE_MISMATCH', 'PAYEE_IS_AGENCY_VPA']);
+  const noRef = uri(good.replace('&tr=cid-1', ''));
+  const missingRef = judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: noRef }, plan, apiUpiUri: text });
+  assert.equal(missingRef.primary, 'QR_RENDER_MISMATCH');
+  assert.deepEqual(missingRef.secondary, ['REF_MISMATCH']);
+  // Same fields as the plan but not byte-equal to what the API declared.
+  const reordered = uri('pa=' + plan.clientVpa + '&am=49.00&cu=INR&tr=cid-1&pn=Shop');
+  assert.deepEqual(judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: reordered }, plan, apiUpiUri: text }).secondary, ['DIFFERS_FROM_API_UPIURI']);
 });

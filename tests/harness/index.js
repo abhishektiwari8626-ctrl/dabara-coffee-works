@@ -1,4 +1,5 @@
 export { runMatrix, diffAgainstClean } from './matrix.js';
+export { decodeRenderedQr, decodeStaticQr, browserAvailable } from './render.js';
 export { createStack, PROFILES, hashTree, randomHex } from './profiles.js';
 export { SmtpSink } from './smtpSink.js';
 export { PaySink } from './paySink.js';

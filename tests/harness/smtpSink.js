@@ -3,13 +3,20 @@ import { freePort } from './net.js';
 
 /**
  * A minimal real SMTP server. It speaks EHLO / MAIL / RCPT / DATA / RSET / NOOP / QUIT,
- * accepts everything, and records exactly what arrived: the raw DATA bytes, the envelope,
+ * accepts everything by default, and records exactly what arrived: the raw DATA bytes, the envelope,
  * and a monotonic arrival time taken before any parsing.
+ *
+ * `mode` lets a test make the server misbehave on purpose:
+ *   'accept'       normal
+ *   'refuse-rcpt'  550 on RCPT TO (the recipient is refused)
+ *   'refuse-data'  554 after the message body (the message is refused; kept in `refused`, not `messages`)
  */
 export class SmtpSink {
   constructor(name) {
     this.name = name;
     this.messages = [];
+    this.refused = [];
+    this.mode = 'accept';
     this.connections = 0;
     this.port = null;
     this.server = null;
@@ -55,18 +62,24 @@ export class SmtpSink {
           if (end === -1 && !startsWithDot) return;
           const raw = startsWithDot ? Buffer.alloc(0) : buffer.subarray(0, end + 2);
           buffer = buffer.subarray(startsWithDot ? 3 : end + 5);
-          this.messages.push({
+          const message = {
             sink: this.name,
             peer,
             envelope: { mailFrom: envelope.mailFrom, rcptTo: [...envelope.rcptTo] },
             raw: Buffer.concat([...dataChunks, raw]),
             tArrivalNs: arrival ?? process.hrtime.bigint(),
-          });
+          };
           dataChunks = [];
           arrival = null;
           inData = false;
           envelope = { mailFrom: null, rcptTo: [] };
-          reply('250 2.0.0 queued');
+          if (this.mode === 'refuse-data') {
+            this.refused.push(message);
+            reply('554 5.6.0 message refused');
+          } else {
+            this.messages.push(message);
+            reply('250 2.0.0 queued');
+          }
           continue;
         }
         const eol = buffer.indexOf('\r\n');
@@ -81,6 +94,10 @@ export class SmtpSink {
           envelope.mailFrom = (/<([^>]*)>/.exec(line) || [])[1] ?? null;
           reply('250 2.1.0 ok');
         } else if (verb === 'RCPT') {
+          if (this.mode === 'refuse-rcpt') {
+            reply('550 5.1.1 mailbox unavailable');
+            continue;
+          }
           envelope.rcptTo.push((/<([^>]*)>/.exec(line) || [])[1] ?? '');
           reply('250 2.1.5 ok');
         } else if (verb === 'DATA') {

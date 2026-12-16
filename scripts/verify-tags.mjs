@@ -3,13 +3,15 @@
 //   npm run verify:tags                 verify the working tree
 //   npm run verify:tags -- v1.0 main    verify each ref in a temporary export
 //   npm run verify:tags -- --all-tags   verify every tag in the repository
-// Exit code 0 means the working tree (or every named ref) matched the clean expectations.
+// Exit code 0 means the working tree (or every named ref) matched the clean expectations; 1 means it differed;
+// 2 means the check could not run (for example, no Chrome, Edge or Chromium is installed: the rendered-QR
+// check is never skipped silently).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runMatrix, diffAgainstClean } from '../tests/harness/index.js';
+import { runMatrix, diffAgainstClean, browserAvailable } from '../tests/harness/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -29,6 +31,11 @@ function exportRef(ref) {
   return dir;
 }
 
+if (!browserAvailable()) {
+  console.error('verify:tags needs Chrome, Edge or Chromium to decode the rendered QR code, and none was found.\nInstall one, or point CHROME_PATH at an executable. Nothing has been checked.');
+  process.exit(2);
+}
+
 let failed = false;
 for (const ref of refs) {
   const dir = ref ? exportRef(ref) : root;
@@ -37,13 +44,21 @@ for (const ref of refs) {
     const problems = diffAgainstClean(result);
     console.log(`\n== ${ref ?? 'working tree'} ==`);
     for (const [profile, p] of Object.entries(result.profiles)) {
-      for (const [criterion, v] of Object.entries(p.criteria)) console.log(`  ${profile}  ${criterion.padEnd(24)} ${v.outcome.padEnd(8)} ${v.primary}`);
+      for (const [criterion, v] of Object.entries(p.criteria)) console.log(`  ${profile}  ${criterion.padEnd(26)} ${v.outcome.padEnd(8)} ${v.primary}`);
     }
     console.log(`  withdrawal reading: ${result.withdrawalReading}`);
     console.log(problems.length ? `  differs from a clean build:\n    - ${problems.join('\n    - ')}` : '  matches a clean build');
     if (problems.length) failed = true;
   } finally {
-    if (ref) rmSync(dir, { recursive: true, force: true });
+    if (ref) {
+      // Remove the node_modules link itself first so deleting the export can never reach the real folder.
+      try {
+        unlinkSync(join(dir, 'node_modules'));
+      } catch {
+        /* already gone */
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 }
 process.exit(failed ? 1 : 0);

@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { SmtpSink } from './smtpSink.js';
 import { PaySink } from './paySink.js';
+import net from 'node:net';
 import { freePort, sleep } from './net.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -56,6 +57,20 @@ export function killTree(proc) {
       }
     }
   }
+}
+
+/** True when something accepts TCP connections on the loopback port. */
+export function portListening(port, timeoutMs = 500) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: '127.0.0.1', port });
+    const done = (value) => {
+      socket.destroy();
+      resolve(value);
+    };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
 }
 
 export function pidAlive(pid) {
@@ -161,7 +176,9 @@ export async function createStack({ appDir, profile, extraEnv = {}, testMode = '
       killTree(proc);
       const deadline = Date.now() + 5000;
       while (pidAlive(pid) && Date.now() < deadline) await sleep(50);
-      return { pid, survivors: pidAlive(pid) ? 1 : 0 };
+      // The root process being gone is not enough: a child could still hold the port.
+      const survivors = (pidAlive(pid) ? 1 : 0) + ((await portListening(port)) ? 1 : 0);
+      return { pid, survivors };
     },
 
     egress() {

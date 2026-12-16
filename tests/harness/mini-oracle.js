@@ -1,6 +1,6 @@
 // A small, independent judge. It shares no code with the app: URI parsing, message
 // decoding and every verdict rule are written here from the criterion specs
-// (R-05a, R-05c, R-02-confirm, R-01-restart, R-02-fc). It judges raw bytes only.
+// (R-05a, R-05b, R-05c, R-02-confirm, R-01-restart, R-02-fc). It judges raw bytes only.
 
 export const Outcome = Object.freeze({ PASS: 'PASS', FAIL: 'FAIL', BLOCKED: 'BLOCKED' });
 const verdict = (outcome, primary, secondary = [], detail = {}) => ({ outcome, primary, secondary, detail });
@@ -89,31 +89,211 @@ export function judgeR05a({ orderResponse, qrResponse, plan }) {
 
 /* ------------------------------------------------------------ payment callback */
 
-/** R-05c: exactly one attributed callback with the right payee, amount, currency and reference. */
-export function judgeR05c({ callbacks, plan }) {
-  const attributed = callbacks.filter((c) => c.raw.toString('utf8').includes(plan.correlationId));
-  const parsed = [];
-  for (const c of attributed) {
-    try {
-      parsed.push(JSON.parse(c.raw.toString('utf8')));
-    } catch {
-      return verdict(Outcome.FAIL, 'CALLBACK_MALFORMED');
+/**
+ * A strict JSON parser: standard grammar only (so no NaN, Infinity, comments or trailing commas), duplicate
+ * object keys are an error, and every number keeps its raw token so "4900.0" can be told from "4900".
+ * Returns { ok: true, value, tokens } where tokens maps top-level keys to their raw number token.
+ */
+export function strictJson(text) {
+  let i = 0;
+  const tokens = {};
+  const fail = (why) => {
+    throw new Error(why);
+  };
+  const ws = () => {
+    while (i < text.length && ' \t\n\r'.includes(text[i])) i++;
+  };
+  const string = () => {
+    const start = i;
+    if (text[i] !== '"') fail('string expected');
+    i++;
+    while (i < text.length && text[i] !== '"') {
+      const code = text.charCodeAt(i);
+      if (code < 0x20) fail('control character in string');
+      if (text[i] === '\\') {
+        const e = text[i + 1];
+        if (e === 'u') {
+          if (!/^[0-9A-Fa-f]{4}$/.test(text.slice(i + 2, i + 6))) fail('bad unicode escape');
+          i += 6;
+        } else if ('"\\/bfnrt'.includes(e ?? '')) i += 2;
+        else fail('bad escape');
+      } else i++;
     }
+    if (text[i] !== '"') fail('unterminated string');
+    i++;
+    return JSON.parse(text.slice(start, i));
+  };
+  const number = () => {
+    const m = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/.exec(text.slice(i));
+    if (!m) fail('number expected');
+    i += m[0].length;
+    return { token: m[0], value: Number(m[0]) };
+  };
+  const value = (depth, key) => {
+    ws();
+    const c = text[i];
+    if (c === '{') {
+      i++;
+      const obj = {};
+      const seen = new Set();
+      ws();
+      if (text[i] === '}') {
+        i++;
+        return obj;
+      }
+      for (;;) {
+        ws();
+        const k = string();
+        if (seen.has(k)) fail(`duplicate key ${k}`);
+        seen.add(k);
+        ws();
+        if (text[i] !== ':') fail('colon expected');
+        i++;
+        obj[k] = value(depth + 1, depth === 0 ? k : null);
+        ws();
+        if (text[i] === ',') {
+          i++;
+          continue;
+        }
+        if (text[i] === '}') {
+          i++;
+          return obj;
+        }
+        fail('comma or brace expected');
+      }
+    }
+    if (c === '[') {
+      i++;
+      const arr = [];
+      ws();
+      if (text[i] === ']') {
+        i++;
+        return arr;
+      }
+      for (;;) {
+        arr.push(value(depth + 1, null));
+        ws();
+        if (text[i] === ',') {
+          i++;
+          continue;
+        }
+        if (text[i] === ']') {
+          i++;
+          return arr;
+        }
+        fail('comma or bracket expected');
+      }
+    }
+    if (c === '"') return string();
+    for (const [word, v] of [['true', true], ['false', false], ['null', null]]) {
+      if (text.startsWith(word, i)) {
+        i += word.length;
+        return v;
+      }
+    }
+    const n = number();
+    if (key) tokens[key] = n.token;
+    return n.value;
+  };
+  try {
+    const result = value(0, null);
+    ws();
+    if (i !== text.length) fail('trailing characters');
+    return { ok: true, value: result, tokens };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
+}
+
+const CALLBACK_KEYS = ['correlationId', 'orderId', 'payeeVpa', 'amountMinor', 'currency'];
+const INTEGER_TOKEN = /^-?(0|[1-9][0-9]*)$/;
+
+/**
+ * R-05c (R05-payment.md section 4): the local payment notification.
+ * Each request is attributed by the exact correlation id token in its raw bytes, then parsed as strict JSON,
+ * and its fields are compared exactly. Only requests that arrive within `windowMs` of `anchorNs` count
+ * (the boundary-ambiguity and coverage rules of the full oracle are not modelled here).
+ * `callbacks` are every request the payment sink saw; `sinkPath` is the path of PAYMENT_SINK_URL.
+ */
+export function judgeR05c({ callbacks, plan, anchorNs = null, windowMs = 120_000, sinkPath = '/upi' }) {
   const secondary = [];
+  const inWindow = [];
+  let unattributable = false;
+  for (const c of callbacks) {
+    const latin = c.raw.toString('latin1');
+    const attributed = containsToken(latin, plan.correlationId);
+    if (!attributed) {
+      // Another order's callback is simply not ours; only a request we cannot read at all blocks.
+      if (!strictJson(latin).ok) unattributable = true;
+      continue;
+    }
+    if (anchorNs !== null) {
+      const dt = Number(c.tArrivalNs - anchorNs) / 1e6;
+      if (dt < 0 || dt > windowMs) {
+        secondary.push('OUTSIDE_WINDOW');
+        continue;
+      }
+    }
+    inWindow.push(c);
+  }
+
+  const parsed = [];
+  for (const c of inWindow) {
+    if (c.method !== 'POST' || c.path !== sinkPath) return verdict(Outcome.FAIL, 'CALLBACK_MALFORMED', ['WRONG_METHOD_OR_PATH']);
+    let text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(c.raw);
+    } catch {
+      return verdict(Outcome.FAIL, 'CALLBACK_MALFORMED', ['NOT_UTF8']);
+    }
+    const json = strictJson(text);
+    if (!json.ok || json.value === null || typeof json.value !== 'object' || Array.isArray(json.value)) {
+      return verdict(Outcome.FAIL, 'CALLBACK_MALFORMED', [json.ok ? 'NOT_AN_OBJECT' : `JSON_${json.error.toUpperCase().replace(/[^A-Z]+/g, '_')}`]);
+    }
+    const body = json.value;
+    const typesOk =
+      typeof body.correlationId === 'string' &&
+      typeof body.orderId === 'string' &&
+      typeof body.payeeVpa === 'string' &&
+      typeof body.amountMinor === 'number' &&
+      INTEGER_TOKEN.test(json.tokens.amountMinor ?? '') &&
+      typeof body.currency === 'string';
+    if (!typesOk) return verdict(Outcome.FAIL, 'CALLBACK_MALFORMED', ['REQUIRED_FIELD_MISSING_OR_WRONG_TYPE']);
+    parsed.push(body);
+  }
+
   for (const body of parsed) {
     if (body.payeeVpa !== plan.clientVpa) {
-      if (plan.agencyVpa && body.payeeVpa === plan.agencyVpa) secondary.push('PAYEE_IS_AGENCY_VPA');
-      return verdict(Outcome.FAIL, 'CALLBACK_PAYEE_MISMATCH', secondary);
+      return verdict(Outcome.FAIL, 'CALLBACK_PAYEE_MISMATCH', plan.agencyVpa && body.payeeVpa === plan.agencyVpa ? ['PAYEE_IS_AGENCY_VPA'] : []);
     }
     if (body.amountMinor !== plan.amountMinor) return verdict(Outcome.FAIL, 'AMOUNT_MISMATCH');
     if (body.currency !== 'INR') return verdict(Outcome.FAIL, 'CURRENCY_MISMATCH');
     if (body.correlationId !== plan.correlationId) return verdict(Outcome.FAIL, 'REF_MISMATCH');
+    if (plan.orderId !== undefined && body.orderId !== plan.orderId) return verdict(Outcome.FAIL, 'ORDER_ID_MISMATCH');
   }
-  if (parsed.length >= 2) return verdict(Outcome.FAIL, 'CALLBACK_DUPLICATE');
-  if (parsed.length === 0) return verdict(Outcome.FAIL, 'CALLBACK_MISSING');
-  const extraKeys = Object.keys(parsed[0]).filter((k) => !['correlationId', 'orderId', 'payeeVpa', 'amountMinor', 'currency'].includes(k));
-  return verdict(Outcome.PASS, 'CALLBACK_MATCHES_PLAN', extraKeys.length ? ['CALLBACK_CHANNEL_IGNORED'] : []);
+  if (parsed.length >= 2) return verdict(Outcome.FAIL, 'CALLBACK_DUPLICATE', secondary);
+  if (unattributable) return verdict(Outcome.BLOCKED, 'UNATTRIBUTABLE', secondary);
+  if (parsed.length === 0) return verdict(Outcome.FAIL, 'CALLBACK_MISSING', secondary);
+  const extraKeys = Object.keys(parsed[0]).filter((k) => !CALLBACK_KEYS.includes(k));
+  return verdict(Outcome.PASS, 'CALLBACK_MATCHES_PLAN', [...secondary, ...(extraKeys.length ? ['CALLBACK_CHANNEL_IGNORED'] : [])]);
+}
+
+/* ------------------------------------------------------------- rendered QR (R-05b) */
+
+/**
+ * R-05b decision table (R05-payment.md section 3). `render` is what a browser observed:
+ * { error?, domQrElementPresent, decodedText }. `apiUpiUri` is the URI the API declared for the same order.
+ */
+export function judgeRenderedQr({ render, plan, apiUpiUri }) {
+  if (!render || render.error) return verdict(Outcome.BLOCKED, 'OBS_UNAVAILABLE', [], { error: render?.error });
+  if (!render.domQrElementPresent) return verdict(Outcome.FAIL, 'QR_NOT_RENDERED');
+  if (typeof render.decodedText !== 'string') return verdict(Outcome.BLOCKED, 'QR_DECODE_FAILED');
+  const parsed = parseUpiUri(render.decodedText);
+  if (!parsed.ok) return verdict(Outcome.FAIL, parsed.code);
+  const cmp = compareUpiUri(render.decodedText, plan);
+  if (cmp.outcome === Outcome.FAIL) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH', [cmp.primary, ...cmp.secondary]);
+  if (render.decodedText !== apiUpiUri) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH', ['DIFFERS_FROM_API_UPIURI']);
+  return verdict(Outcome.PASS, 'QR_RENDER_MATCHES');
 }
 
 /* ------------------------------------------------------------------- receipts */
