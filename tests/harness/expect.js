@@ -166,3 +166,24 @@ export function formatComparison(ref, comparison) {
   lines.push(bad ? `  ${bad} row(s) differ from the expectation` : '  every row matches the expectation   (* = a deliberate deviation from a clean build)');
   return lines.join('\n');
 }
+
+/** Split the command line of verify:tags into refs, flags and the expectation file. */
+export function parseVerifyArgs(args) {
+  const known = new Set(['--all-tags', '--expect']);
+  const refs = [];
+  let expectFile = null;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--expect') {
+      const next = args[i + 1];
+      if (!next || next.startsWith('--')) return { error: '--expect needs the path of a JSON file.' };
+      expectFile = next;
+      i += 1;
+    } else if (a.startsWith('--')) {
+      if (!known.has(a)) return { error: `Unknown option ${a}.` };
+    } else {
+      refs.push(a);
+    }
+  }
+  return { refs, allTags: args.includes('--all-tags'), expectFile };
+}

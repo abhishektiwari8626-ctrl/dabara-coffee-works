@@ -4,4 +4,4 @@ export { createStack, PROFILES, hashTree, randomHex } from './profiles.js';
 export { SmtpSink } from './smtpSink.js';
 export { PaySink } from './paySink.js';
 export * as oracle from './mini-oracle.js';
-export { parseExpectations, compareToExpectation, formatComparison, cleanRows } from './expect.js';
+export { parseExpectations, compareToExpectation, formatComparison, cleanRows, parseVerifyArgs } from './expect.js';

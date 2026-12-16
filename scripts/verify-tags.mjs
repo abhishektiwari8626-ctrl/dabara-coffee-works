@@ -16,23 +16,21 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { runMatrix, diffAgainstClean, browserAvailable, parseExpectations, compareToExpectation, formatComparison } from '../tests/harness/index.js';
+import { runMatrix, diffAgainstClean, browserAvailable, parseExpectations, compareToExpectation, formatComparison, parseVerifyArgs } from '../tests/harness/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
 
-const expectAt = args.indexOf('--expect');
-let expectFile = null;
-if (expectAt !== -1) {
-  expectFile = args[expectAt + 1];
-  if (!expectFile || expectFile.startsWith('--')) {
-    console.error('--expect needs the path of a JSON file.');
-    process.exit(2);
-  }
+const parsed = parseVerifyArgs(args);
+if (parsed.error) {
+  console.error(parsed.error);
+  process.exit(2);
 }
-let refs = args.filter((a, i) => !a.startsWith('--') && i !== expectAt + 1);
-if (args.includes('--all-tags')) refs.push(...git('tag', '--list').stdout.split('\n').filter(Boolean));
+const expectFile = parsed.expectFile;
+let refs = parsed.refs;
+if (parsed.allTags) refs.push(...git('tag', '--list').stdout.split('\n').filter(Boolean));
+refs = [...new Set(refs)];
 if (refs.length === 0) refs = [null];
 
 function exportRef(ref) {

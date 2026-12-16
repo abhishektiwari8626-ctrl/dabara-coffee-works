@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { APP_DIR } from '../helpers.js';
-import { cleanRows, parseExpectations, compareToExpectation, formatComparison, diffAgainstClean } from '../harness/index.js';
+import { cleanRows, parseVerifyArgs, parseExpectations, compareToExpectation, formatComparison, diffAgainstClean } from '../harness/index.js';
 
 /** A synthetic matrix result that looks exactly like a clean build. */
 function cleanResult() {
@@ -137,4 +137,16 @@ test('verify:tags refuses an unusable expectation file with exit code 2, before 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the command line keeps every named ref, with or without --expect, and rejects unknown options', () => {
+  assert.deepEqual(parseVerifyArgs(['v1']), { refs: ['v1'], allTags: false, expectFile: null });
+  assert.deepEqual(parseVerifyArgs(['a', 'b']).refs, ['a', 'b']);
+  assert.deepEqual(parseVerifyArgs(['--expect', 'f.json', 'a', 'b']), { refs: ['a', 'b'], allTags: false, expectFile: 'f.json' });
+  assert.deepEqual(parseVerifyArgs(['a', '--expect', 'f.json', 'b']).refs, ['a', 'b']);
+  assert.deepEqual(parseVerifyArgs(['--all-tags', '--expect', 'f.json']), { refs: [], allTags: true, expectFile: 'f.json' });
+  assert.deepEqual(parseVerifyArgs([]), { refs: [], allTags: false, expectFile: null });
+  assert.match(parseVerifyArgs(['--expect']).error, /needs the path/);
+  assert.match(parseVerifyArgs(['--expect', '--all-tags']).error, /needs the path/);
+  assert.match(parseVerifyArgs(['--exect', 'x']).error, /Unknown option --exect/);
 });
