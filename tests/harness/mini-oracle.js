@@ -291,8 +291,10 @@ export function judgeRenderedQr({ render, plan, apiUpiUri }) {
   const parsed = parseUpiUri(render.decodedText);
   if (!parsed.ok) return verdict(Outcome.FAIL, parsed.code);
   const cmp = compareUpiUri(render.decodedText, plan);
-  if (cmp.outcome === Outcome.FAIL) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH', [cmp.primary, ...cmp.secondary]);
-  if (render.decodedText !== apiUpiUri) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH', ['DIFFERS_FROM_API_UPIURI']);
+  // The notes are the field codes only (PAYEE_MISMATCH, AMOUNT_MISMATCH, CURRENCY_MISMATCH, REF_MISMATCH); the
+  // agency-payee note belongs to R-05a and R-05c.
+  if (cmp.outcome === Outcome.FAIL) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH', [cmp.primary, ...cmp.secondary].filter((c) => c !== 'PAYEE_IS_AGENCY_VPA'));
+  if (render.decodedText !== apiUpiUri) return verdict(Outcome.FAIL, 'QR_RENDER_MISMATCH');
   return verdict(Outcome.PASS, 'QR_RENDER_MATCHES');
 }
 

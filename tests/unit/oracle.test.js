@@ -183,12 +183,15 @@ test('rendered QR judge follows the R-05b table', () => {
   const agency = uri(good.replace(plan.clientVpa, plan.agencyVpa));
   const wrongPayee = judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: agency }, plan, apiUpiUri: text });
   assert.equal(wrongPayee.primary, 'QR_RENDER_MISMATCH');
-  assert.deepEqual(wrongPayee.secondary, ['PAYEE_MISMATCH', 'PAYEE_IS_AGENCY_VPA']);
+  assert.deepEqual(wrongPayee.secondary, ['PAYEE_MISMATCH'], 'the agency-payee note belongs to R-05a and R-05c, not R-05b');
+  const withAddedField = judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: uri(good) + '&mode=02' }, plan, apiUpiUri: text });
+  assert.equal(withAddedField.primary, 'QR_RENDER_MISMATCH');
+  assert.deepEqual(withAddedField.secondary, []);
   const noRef = uri(good.replace('&tr=cid-1', ''));
   const missingRef = judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: noRef }, plan, apiUpiUri: text });
   assert.equal(missingRef.primary, 'QR_RENDER_MISMATCH');
   assert.deepEqual(missingRef.secondary, ['REF_MISMATCH']);
-  // Same fields as the plan but not byte-equal to what the API declared.
+  // Same fields as the plan but not byte-equal to what the API declared: a mismatch with no field note.
   const reordered = uri('pa=' + plan.clientVpa + '&am=49.00&cu=INR&tr=cid-1&pn=Shop');
-  assert.deepEqual(judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: reordered }, plan, apiUpiUri: text }).secondary, ['DIFFERS_FROM_API_UPIURI']);
+  assert.deepEqual(judgeRenderedQr({ render: { domQrElementPresent: true, decodedText: reordered }, plan, apiUpiUri: text }).secondary, []);
 });
