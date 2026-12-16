@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dabara Coffee Works: filter coffee from Chikmagalur and Coorg</title>
+  <meta name="description" content="Small-batch South Indian filter coffee, roasted in Bengaluru every Tuesday and Friday. Pay with UPI and get your receipt by email.">
+  <meta name="theme-color" content="#DDE3E0">
+  <link rel="icon" href="/art/favicon.svg" type="image/svg+xml">
+  <script src="/js/boot.js"></script>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/bricolage/files/bricolage-grotesque-latin-standard-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/instrument/files/instrument-sans-latin-standard-normal.woff2">
+  <link rel="stylesheet" href="/vendor/fonts/bricolage/standard.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument/standard.css">
+  <link rel="stylesheet" href="/vendor/fonts/tamil/700.css">
+  <link rel="stylesheet" href="/vendor/fonts/kannada/700.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/overlays.css">
+  <!--APP_CONFIG-->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-inner">
+      <svg class="preloader-cup" viewBox="0 0 120 150" focusable="false">
+        <defs><clipPath id="pre-clip"><path d="M18 20 H102 L92 134 Q60 142 28 134 Z"/></clipPath></defs>
+        <path d="M18 20 H102 L92 134 Q60 142 28 134 Z" fill="none" stroke="currentColor" stroke-width="3"/>
+        <g clip-path="url(#pre-clip)"><rect class="preloader-fill" x="0" y="20" width="120" height="130" fill="currentColor"/></g>
+      </svg>
+      <p class="preloader-word">Kaapi</p>
+      <button class="preloader-skip" type="button" id="preloader-skip" tabindex="-1">Skip</button>
+    </div>
+  </div>
+
+  <div class="sprite-host" id="sprite-host" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <a class="brand" href="/" aria-label="Dabara Coffee Works, home">
+      <span class="brand-mark" id="brand-mark"></span>
+      <span class="brand-name">Dabara</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#shelf">Shelf</a>
+      <a href="#pull">The pull</a>
+      <a href="#story">Story</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <button class="cart-toggle" id="cart-toggle" type="button" aria-haspopup="dialog" aria-controls="cart-drawer" data-cursor-hover>
+      <span class="cart-label">Cart</span>
+      <span class="cart-count" id="cart-count" aria-hidden="true">0</span>
+      <span class="visually-hidden" id="cart-count-sr">, 0 items</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <svg class="hero-arc" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path id="hero-arc-path" d="M1010 20 C 860 10, 700 140, 760 330 S 980 520, 840 720" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" pathLength="1"/>
+      </svg>
+      <div class="hero-grid">
+        <h1 class="hero-title" id="hero-title" aria-label="Kaapi">
+          <span class="hero-word" id="hero-word" aria-hidden="true">
+            <span class="hero-line"><span class="hero-letters" data-letters>Kaapi</span></span>
+          </span>
+        </h1>
+        <div class="hero-copy">
+          <p class="hero-lede" data-reveal>Filter coffee from Chikmagalur and Coorg, roasted in Bengaluru on Tuesdays and Fridays and posted within a day.</p>
+          <div class="hero-actions" data-reveal>
+            <a class="btn btn-primary" href="#shelf" data-scroll>Shop the shelf</a>
+            <a class="text-link" href="#pull" data-scroll>See how we pull it</a>
+          </div>
+        </div>
+        <p class="sticker" aria-hidden="true"><span>Roasted<br>this<br>Tuesday</span></p>
+        <dl class="hero-facts" data-reveal>
+          <div><dt>Roast days</dt><dd>Tuesday and Friday</dd></div>
+          <div><dt>Ratio</dt><dd>80:20 coffee to chicory</dd></div>
+          <div><dt>Posted</dt><dd>Within two working days</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+
+    <section class="pull" id="pull" aria-labelledby="pull-title">
+      <div class="pull-pin" id="pull-pin">
+        <div class="pull-head">
+          <h2 class="pull-title" id="pull-title">The pull</h2>
+          <p class="pull-lede">Filter coffee is cooled and frothed by pouring it from tumbler to dabara and back, in a long arc. Four steps get it there.</p>
+          <ol class="pull-steps" id="pull-steps">
+            <li data-step="0">
+              <span class="step-num" aria-hidden="true">01</span>
+              <h3>Roast</h3>
+              <div class="step-text"><p>Green beans tumble in a drum for twelve minutes, until they turn the colour of strong tea and then darker.</p></div>
+            </li>
+            <li data-step="1">
+              <span class="step-num" aria-hidden="true">02</span>
+              <h3>Grind</h3>
+              <div class="step-text"><p>A day later we grind to the size of coarse sand: fine enough to be strong, coarse enough to drip.</p></div>
+            </li>
+            <li data-step="2">
+              <span class="step-num" aria-hidden="true">03</span>
+              <h3>Decoct</h3>
+              <div class="step-text"><p>Hot water drips through the grounds for twenty minutes and leaves a thick, dark decoction in the lower chamber.</p></div>
+            </li>
+            <li data-step="3">
+              <span class="step-num" aria-hidden="true">04</span>
+              <h3>Pull</h3>
+              <div class="step-text"><p>Decoction and hot milk go from tumbler to dabara and back, arm's length each time, until the cup is cool enough to drink and crowned with froth.</p></div>
+            </li>
+          </ol>
+          <div class="pull-progress" aria-hidden="true"><span id="pull-progress-bar"></span></div>
+        </div>
+        <div class="pull-stage">
+          <svg class="pull-scene" id="pull-scene" viewBox="0 40 1000 580" role="img" aria-labelledby="scene-title scene-desc" focusable="false">
+            <title id="scene-title">A steel tumbler pouring coffee in a long arc into a dabara</title>
+            <desc id="scene-desc">Beans are roasted and ground, brewed into the tumbler, then poured in a long stream into the dabara below, where froth forms.</desc>
+            <defs>
+              <clipPath id="clip-tumbler"><path d="M-41 -186 L41 -186 L34 -8 Q0 3 -34 -8 Z"/></clipPath>
+              <clipPath id="clip-dabara"><path d="M-104 -50 C-100 -14 -70 -2 0 -2 C70 -2 100 -14 104 -50 Z"/></clipPath>
+            </defs>
+            <line class="scene-ground" x1="40" y1="560" x2="960" y2="560"/>
+
+            <g id="roaster" transform="translate(200 410)">
+              <circle id="drum" r="104" class="scene-drum"/>
+              <circle r="118" class="scene-drum-outer"/>
+              <g id="beans"></g>
+            </g>
+
+            <g id="mill" opacity="0">
+              <path d="M146 402 L254 402 L238 470 L162 470 Z" fill="url(#g-steel)"/>
+              <ellipse cx="200" cy="402" rx="54" ry="8" fill="#31403F"/>
+              <ellipse cx="200" cy="402" rx="54" ry="8" fill="none" stroke="#F4F8F8" stroke-width="2"/>
+              <rect x="158" y="470" width="84" height="90" fill="url(#g-steel-soft)"/>
+              <rect x="170" y="500" width="60" height="34" rx="2" fill="#31403F" fill-opacity=".35"/>
+              <circle cx="200" cy="517" r="4" fill="#F4F8F8"/>
+              <g id="crank"><rect x="198" y="360" width="4" height="42" fill="#C9D4D6"/><g id="crank-arm"><path d="M200 362 H252" stroke="#C9D4D6" stroke-width="5" stroke-linecap="round"/><circle cx="254" cy="362" r="7" fill="#F4F8F8"/></g></g>
+              <g id="grounds"></g>
+              <path id="pile" d="M168 560 Q200 520 232 560 Z" fill="#6B3A1C" opacity="0"/>
+            </g>
+
+            <g id="filter-top" opacity="0">
+              <g transform="translate(540 346) scale(.62)"><g class="scene-filter-art"></g></g>
+            </g>
+            <g id="drips" opacity="0">
+              <circle class="drip" cx="540" cy="360" r="3.4"/>
+              <circle class="drip" cx="530" cy="360" r="3"/>
+              <circle class="drip" cx="551" cy="360" r="3"/>
+            </g>
+
+            <g id="tumbler-move">
+              <g transform="translate(540 560) scale(1.15)">
+                <path d="M-45 -190 L45 -190 L37 -6 Q0 6 -37 -6 Z" fill="url(#g-steel)"/>
+                <path d="M-45 -190 L-37 -6" stroke="#fff" stroke-opacity=".35"/>
+                <ellipse cx="0" cy="-190" rx="45" ry="8" fill="#31403F"/>
+                <g clip-path="url(#clip-tumbler)"><g id="liquid-counter"><rect x="-90" y="-300" width="180" height="430" fill="none"/><rect id="liquid" x="-90" y="0" width="180" height="130" fill="url(#g-coffee)"/></g></g>
+                <ellipse cx="0" cy="-190" rx="45" ry="8" fill="none" stroke="#F4F8F8" stroke-width="2.2"/>
+                <path d="M-44 -170 Q0 -160 44 -170" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+                <path d="M-42 -150 Q0 -141 42 -150" fill="none" stroke="#3E4E52" stroke-opacity=".35" stroke-width="1.4"/>
+                <path d="M-24 -176 L-20 -16" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <path id="stream-glow" class="scene-stream-glow" d="M502 118 C 610 100, 760 230, 800 484" pathLength="1"/>
+            <path id="stream" class="scene-stream" d="M502 118 C 610 100, 760 230, 800 484" pathLength="1"/>
+
+            <g id="dabara" transform="translate(800 560) scale(1.5)">
+              <path d="M-118 -52 C-114 -12 -76 2 0 2 C76 2 114 -12 118 -52 Z" fill="url(#g-steel)"/>
+              <ellipse cx="0" cy="-52" rx="118" ry="21" fill="#2F3C3F"/>
+                            <ellipse id="dabara-coffee" cx="0" cy="-49" rx="104" ry="16" fill="url(#g-coffee)" opacity="0"/>
+              <ellipse id="froth-cap" cx="0" cy="-50" rx="94" ry="12" fill="#efe3cb" opacity="0"/>
+              <g id="froth"></g>
+              <ellipse cx="0" cy="-52" rx="118" ry="21" fill="none" stroke="#F4F8F8" stroke-width="3"/>
+              <path d="M-100 -30 C-90 -10 -50 -2 -10 -2" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="0" cy="2" rx="44" ry="5" fill="#4C5C60"/>
+            </g>
+            <g id="steam" opacity="0">
+              <path class="wisp" d="M770 440 C 756 410, 790 392, 774 360"/>
+              <path class="wisp" d="M806 436 C 792 404, 826 388, 810 352"/>
+              <path class="wisp" d="M842 440 C 830 414, 858 398, 846 372"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelf" id="shelf" aria-labelledby="shelf-title">
+      <div class="section-head">
+        <h2 id="shelf-title">The shelf</h2>
+        <p>Six things, all in stock. Coffee is roasted to order, so a bag you buy on Monday is Tuesday's roast.</p>
+      </div>
+      <div class="shelf-grid" id="shelf-grid"></div>
+    </section>
+
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="story-grid">
+        <h2 class="story-statement" id="story-title">Eighty parts coffee, twenty parts chicory, and one very patient filter.</h2>
+        <div class="story-body">
+          <p>Dabara began on a balcony in Basavanagudi, where two friends spent a monsoon arguing about chicory. After forty test batches the answer was 80:20. Twenty percent chicory gives the cup a dark, round finish without hiding the coffee. If you prefer none, the peaberry and the single estate come pure.</p>
+          <p>We buy from two growers. Sampige Hills Estate, near Baba Budangiri in Chikmagalur, sends washed Arabica grown under silver oak. A family plot outside Virajpet in Coorg sends the peaberry lots and the robusta for the everyday blend. We pay at harvest, not at delivery, and we name the lot on every bag.</p>
+          <p>Roasting happens on Tuesday and Friday mornings in a five kilo drum in Bengaluru. The coffee rests for a day, is ground for a steel filter and is packed the same afternoon. The roast day is stamped on the foil.</p>
+        </div>
+        <dl class="story-facts">
+          <div><dt>Farms</dt><dd>Chikmagalur and Coorg, two growers</dd></div>
+          <div><dt>Roast days</dt><dd>Tuesday and Friday, five kilo drum</dd></div>
+          <div><dt>Ratio</dt><dd>80:20 coffee to chicory, or pure</dd></div>
+          <div><dt>Brew</dt><dd>Two heaped tablespoons, 150 ml water just off the boil, twenty minutes</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="faq-grid">
+        <div class="faq-intro">
+          <h2 id="faq-title">Questions</h2>
+          <p class="shipping-note"><strong>Shipping.</strong> Free on every order. Parcels leave Bengaluru within two working days and reach most cities in three to six days.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>What does 80:20 mean?</summary>
+            <p>Eighty parts coffee to twenty parts chicory by weight. It is the classic South Indian filter blend: strong, dark and round. The peaberry and single estate have no chicory.</p>
+          </details>
+          <details>
+            <summary>Is the coffee ground or whole bean?</summary>
+            <p>Every bag is ground for a steel filter. If you need it coarser for a press pot, write to us before you order and we will grind it that way.</p>
+          </details>
+          <details>
+            <summary>How many cups are in a bag?</summary>
+            <p>About thirty-five small cups from 250 g, at two heaped tablespoons per 150 ml cup.</p>
+          </details>
+          <details>
+            <summary>How do I pay?</summary>
+            <p>Add what you want to the cart, enter your email and choose Pay with UPI. You scan a QR code with any UPI app, and your receipt arrives by email the moment the payment is confirmed.</p>
+          </details>
+          <details>
+            <summary>Is Dabara a real shop?</summary>
+            <p>No. Dabara Coffee Works is a fictional shop made to demonstrate a storefront with UPI checkout and emailed receipts. Nothing you order here will be shipped.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-word" aria-hidden="true">Dabara</p>
+    <div class="footer-cols">
+      <div>
+        <h2>Visit</h2>
+        <p>Dabara Coffee Works<br>14 Gandhi Bazaar Cross<br>Bengaluru 560004</p>
+      </div>
+      <div>
+        <h2>Write</h2>
+        <p>namaste@dabara.example<br>Replies within a working day.</p>
+      </div>
+      <nav aria-label="Footer">
+        <h2>Browse</h2>
+        <ul>
+          <li><a href="#shelf">The shelf</a></li>
+          <li><a href="#pull">The pull</a></li>
+          <li><a href="#story">Our story</a></li>
+          <li><a href="#faq">Questions and shipping</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="footer-fine">Prices are in Indian rupees and include GST. Dabara Coffee Works is a fictional shop; no order is fulfilled.</p>
+  </footer>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+    <header class="drawer-head">
+      <h2 id="cart-title">Your cart</h2>
+      <button class="icon-btn" type="button" id="cart-close" aria-label="Close cart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="drawer-body" id="cart-body"></div>
+    <footer class="drawer-foot" id="cart-foot">
+      <div class="subtotal"><span>Subtotal</span><strong id="cart-subtotal">₹0</strong></div>
+      <form id="cart-form" novalidate>
+        <label for="cart-email">Email for your receipt</label>
+        <input id="cart-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="cart-email-help">
+        <p class="field-help" id="cart-email-help">We send one receipt here after you pay. Nothing else.</p>
+        <p class="field-error" id="cart-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="cart-pay">Pay with UPI</button>
+        <p class="field-help">Shipping is free. You will scan a QR code on the next screen.</p>
+      </form>
+    </footer>
+  </aside>
+
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <button class="icon-btn sheet-close" type="button" id="sheet-close" aria-label="Close product"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <div class="sheet-art" id="sheet-art"></div>
+    <div class="sheet-copy" id="sheet-copy"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursor-label"></span></div>
+
+  <script src="/vendor/gsap/gsap.min.js" defer></script>
+  <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

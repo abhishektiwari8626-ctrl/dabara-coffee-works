@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Your bill | Dabara Coffee Works</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#DDE3E0">
+  <link rel="icon" href="/art/favicon.svg" type="image/svg+xml">
+  <script src="/js/boot.js"></script>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/bricolage/files/bricolage-grotesque-latin-standard-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/vendor/fonts/instrument/files/instrument-sans-latin-standard-normal.woff2">
+  <link rel="stylesheet" href="/vendor/fonts/bricolage/standard.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument/standard.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/checkout.css">
+  <!--APP_CONFIG-->
+</head>
+<body class="checkout-page">
+  <a class="skip-link" href="#main">Skip to your bill</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Dabara Coffee Works, home">
+      <span class="brand-mark" id="brand-mark"></span>
+      <span class="brand-name">Dabara</span>
+    </a>
+    <span></span>
+    <a class="text-link back-link" href="/#shelf">Back to the shelf</a>
+  </header>
+
+  <main id="main" class="checkout-main">
+    <article class="chit" id="chit" aria-labelledby="chit-title" aria-busy="true">
+      <header class="chit-head">
+        <p class="chit-shop">Dabara Coffee Works</p>
+        <p class="chit-place">14 Gandhi Bazaar Cross, Bengaluru</p>
+        <h1 class="chit-title" id="chit-title">Your bill</h1>
+        <dl class="chit-meta">
+          <div><dt>Bill no.</dt><dd id="bill-no">Loading</dd></div>
+          <div><dt>Date</dt><dd id="bill-date">Loading</dd></div>
+        </dl>
+      </header>
+
+      <div class="chit-body">
+        <section class="chit-lines" aria-labelledby="lines-title">
+          <h2 class="chit-h" id="lines-title">What you ordered</h2>
+          <ul class="line-items" id="line-items"><li class="skeleton-line"></li><li class="skeleton-line"></li></ul>
+          <div class="chit-total"><span>Total</span><strong id="bill-total">&nbsp;</strong></div>
+          <p class="chit-email">Receipt goes to <strong id="bill-email">your email</strong></p>
+        </section>
+
+        <section class="chit-pay" id="pay-panel" aria-labelledby="pay-title">
+          <h2 class="chit-h" id="pay-title">Pay with UPI</h2>
+          <div class="pay-grid">
+            <div class="qr-frame" id="qr-frame"><!--QR_SVG--></div>
+            <dl class="payee">
+              <div><dt>Scan with any UPI app</dt><dd class="payee-amount" id="pay-amount">&nbsp;</dd></div>
+              <div><dt>Pay to</dt><dd class="mono" id="payee-vpa">&nbsp;</dd></div>
+              <div><dt>Merchant</dt><dd id="payee-name">Dabara Coffee Works</dd></div>
+            </dl>
+          </div>
+          <a class="btn btn-block open-upi" id="open-upi" href="#" hidden>Open in your UPI app</a>
+          <p class="payee-note" id="payee-note" hidden></p>
+        </section>
+      </div>
+
+      <footer class="chit-foot">
+        <p class="status" id="status" role="status" aria-live="polite">
+          <span class="pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="status-text">Looking up your bill</span>
+        </p>
+
+        <div class="testmode" id="testmode" hidden>
+          <p class="testmode-tag">Test mode</p>
+          <p>No real money moves here. This button stands in for the UPI app, so you can see the paid screen and the receipt email.</p>
+          <button class="btn" type="button" id="simulate">Test mode: simulate UPI payment</button>
+        </div>
+
+        <div class="failure" id="failure" role="alert" hidden>
+          <h2 id="failure-title">We could not confirm this payment</h2>
+          <p id="failure-reason"></p>
+          <p class="failure-fix" id="failure-fix"></p>
+          <div class="failure-actions">
+            <button class="btn" type="button" id="failure-retry">Try again</button>
+            <a class="text-link" href="/#shelf">Back to the shelf</a>
+          </div>
+        </div>
+      </footer>
+      <p class="stamp" id="stamp" aria-hidden="true">Paid</p>
+    </article>
+  </main>
+
+  <section class="success" id="success" aria-labelledby="success-title" hidden tabindex="-1">
+    <div class="success-inner">
+      <svg class="success-check" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+        <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" stroke-width="3.5"/>
+        <path class="check-path" d="M23 41 L35 53 L58 28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+      </svg>
+      <h1 class="success-title" id="success-title"><span>Payment Confirmed ·</span> <span>Receipt Sent!</span></h1>
+      <dl class="success-facts">
+        <div><dt>Order id</dt><dd id="ok-order">&nbsp;</dd></div>
+        <div><dt>Amount</dt><dd id="ok-amount">&nbsp;</dd></div>
+      </dl>
+      <p class="success-mail" id="ok-mail"></p>
+      <a class="btn btn-light" href="/#shelf">Back to the shelf</a>
+    </div>
+  </section>
+
+  <script type="module" src="/js/checkout.js"></script>
+</body>
+</html>

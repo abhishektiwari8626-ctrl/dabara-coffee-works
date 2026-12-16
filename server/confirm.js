@@ -1,6 +1,8 @@
 import { postPaymentCallback } from './payments.js';
 import { sendReceipt } from './mail.js';
 
+const reason = (err) => err?.cause?.code || err?.code || err?.message || 'unknown error';
+
 /**
  * Confirms a payment exactly once. Each side effect is recorded in the database the
  * moment it succeeds, so a retry after a partial failure never repeats a step that
@@ -32,8 +34,18 @@ export function createConfirmer({ config, store, mailer = sendReceipt, notifier 
       };
     }
 
-    try {
-      if (!row.callback_sent_at) {
+    const fail = (what, hint) => ({
+      http: 502,
+      body: {
+        ...base,
+        status: 'PENDING_PAYMENT',
+        receiptStatus: 'FAILED',
+        error: `${what}. The order is still unpaid. ${hint}`,
+      },
+    });
+
+    if (!row.callback_sent_at) {
+      try {
         await notifier(config.paymentSinkUrl, {
           correlationId: order.correlationId,
           orderId: order.orderId,
@@ -42,23 +54,19 @@ export function createConfirmer({ config, store, mailer = sendReceipt, notifier 
           currency: order.currency,
         });
         store.markCallbackSent(row.id);
+      } catch (err) {
+        return fail(`The payment notification could not be delivered (${reason(err)})`, "Check that the shop's payment listener is running.");
       }
-      if (!row.receipt_sent_at) {
+    }
+    if (!row.receipt_sent_at) {
+      try {
         await mailer({ smtp: config.clientSmtp, merchantName: config.merchantName, order });
         store.markReceiptSent(row.id);
+      } catch (err) {
+        return fail(`The receipt could not be sent (${reason(err)})`, "Check that the shop's mail server is running and accepts mail.");
       }
-      store.markConfirmed(row.id);
-    } catch (err) {
-      return {
-        http: 502,
-        body: {
-          ...base,
-          status: 'PENDING_PAYMENT',
-          receiptStatus: 'FAILED',
-          error: `The payment could not be confirmed: ${err.message}. The order is still unpaid; try again once the shop's mail server and payment listener are reachable.`,
-        },
-      };
     }
+    store.markConfirmed(row.id);
     return { http: 200, body: { ...base, status: 'CONFIRMED', receiptStatus: 'SENT' } };
   }
 
