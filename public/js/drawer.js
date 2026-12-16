@@ -158,8 +158,8 @@ export function initDrawer({ lenisRef }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ correlationId, customerEmail: address, amountMinor: cart.total(), currency: 'INR', items: cart.toOrderItems() }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.status !== 201) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(
           res.status === 400
             ? `The shop could not accept this order (${(data.details || []).join('; ') || 'invalid details'}). Check your email address and cart, then try again.`

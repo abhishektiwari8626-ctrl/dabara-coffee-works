@@ -21,7 +21,7 @@ document.getElementById('brand-mark').innerHTML = BRAND_MARK;
 /* Shelf */
 const SAVING_MINOR = 64900 + 34900 + 89900 - 149900;
 function tileMarkup(product, index) {
-  const sticker = product.id === 'starter-kit' ? `<p class="save-sticker" aria-label="Saves ${formatINR(SAVING_MINOR)} against buying separately"><span aria-hidden="true">Save<br>${formatINR(SAVING_MINOR)}</span></p>` : '';
+  const sticker = product.id === 'starter-kit' ? `<p class="save-sticker">Save<br>${formatINR(SAVING_MINOR)}</p>` : '';
   return `
   <article class="tile tile--${index + 1}" data-id="${product.id}">
     <div class="tile-art" data-cursor="Add">

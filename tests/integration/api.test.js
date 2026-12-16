@@ -165,7 +165,8 @@ test('test-confirm sends one callback, one receipt, and marks the order CONFIRME
     assert.deepEqual(mail.envelope.rcptTo, [body.customerEmail]);
     const text = mail.raw.toString();
     assert.match(text, /^Subject: Your Dabara receipt ORD-\d+$/m);
-    const lines = text.split('\r\n\r\n')[1].split('\r\n');
+    const messageBody = text.slice(text.indexOf('\r\n\r\n') + 4);
+    const lines = messageBody.split('\r\n');
     assert.deepEqual(lines.slice(0, 5), [
       `correlationId: ${body.correlationId}`,
       `orderId: ${created.json.orderId}`,
@@ -173,7 +174,8 @@ test('test-confirm sends one callback, one receipt, and marks the order CONFIRME
       'amountMinor: 4900',
       'currency: INR',
     ]);
-    assert.ok(lines.slice(5).join('\n').length > 80, 'a human receipt paragraph follows the labelled lines');
+    assert.equal(lines[5], '');
+    assert.match(lines.slice(6).join(' '), /Thank you for your order.{20,}/, 'a human receipt paragraph follows the labelled lines');
     assert.equal((await call(s, 'GET', `/api/orders/${body.correlationId}`)).json.status, 'CONFIRMED');
   }));
 

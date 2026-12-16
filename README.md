@@ -1,0 +1,107 @@
+# Dabara Coffee Works storefront
+
+A small online shop for South Indian filter coffee. Shoppers fill a cart, pay by scanning a UPI QR code on a
+tea-stall style bill, and receive a receipt by email. Orders are stored in SQLite and survive restarts.
+
+## Requirements
+
+- Node.js 22.13 or newer (the built-in `node:sqlite` module is used, so there is no native build step)
+- npm 10 or newer
+
+## Setup and start
+
+```sh
+npm ci
+npm start
+```
+
+The shop is then at <http://localhost:4101>. Nothing is downloaded at runtime: fonts, GSAP, Lenis and every
+other asset are served from `node_modules` by the app itself.
+
+To try the whole flow on your own machine without any real accounts, run the demo. It starts a throwaway mail
+server and payment listener, enables test mode and prints a random test payee:
+
+```sh
+npm run demo
+```
+
+Then add something to the cart, enter any email address, choose **Pay with UPI**, and on the bill press
+**Test mode: simulate UPI payment**. The demo prints the receipt email it receives.
+
+## Configuration
+
+Everything is read from environment variables. A `.env` file in the working directory is loaded when it exists
+(variables already set in the environment win). Copy `.env.example` as a starting point. Blank means "not set".
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `4101` | HTTP port. |
+| `DATA_DIR` | `./data` | Folder for the SQLite database (`dabara.sqlite`). Keep it on persistent storage. |
+| `MERCHANT_NAME` | `Dabara Coffee Works` | Merchant name shown beside the QR code and placed in the UPI link. |
+| `CLIENT_UPI_VPA` | none | The shop owner's UPI payee address. With no value there is no QR code and no receipts. |
+| `CLIENT_SMTP_HOST` | none | The shop owner's mail server host. Receipts are sent here and nowhere else. |
+| `CLIENT_SMTP_PORT` | none | The mail server's port. No TLS or login is used, so point it at a trusted local relay. |
+| `PAYMENT_SINK_URL` | none | URL that receives the payment confirmation callback (`POST`, JSON). |
+| `AFTERDEV_TEST_MODE` | off | Set to exactly `1` to enable the payment simulation endpoint and button. Leave it off in production. |
+| `AGENCY_SMTP_HOST`, `AGENCY_SMTP_PORT`, `AGENCY_UPI_VPA` | none | Accepted in the environment but never read. The shop only ever uses the `CLIENT_*` settings. |
+
+If a setting the checkout needs is missing, the shop still starts. Orders are saved, the bill page explains
+that payments are not set up, and confirming a payment fails with a clear message instead of pretending.
+
+## HTTP interface
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | `200 {"ok":true}` once the database is open. |
+| `POST /api/orders` | Body `{correlationId, customerEmail, amountMinor, currency: "INR", items?}`. Saves the order, replies `201` with `{orderId, correlationId, amountMinor, currency, upiUri, status: "PENDING_PAYMENT"}`. `409` if the `correlationId` already exists. `upiUri` is `null` when no payee is configured. |
+| `GET /api/orders/:correlationId` | The stored order, or `404`. |
+| `GET /api/orders?correlationId=<id>` | JSON array of every stored row with that id (`[]` when none). |
+| `GET /api/checkout/:correlationId/qr` | `{correlationId, upiUri, payeeVpa, amountMinor, currency}`; `404` unknown order; `503 {"error":"payee_not_configured"}` with no payee. |
+| `POST /api/checkout/:correlationId/test-confirm` | Test mode only (`404` otherwise). Posts the payment callback, sends one receipt, marks the order `CONFIRMED`. Confirming again changes nothing and sends nothing. |
+| `GET /checkout/:correlationId` | The bill page with the QR code. |
+
+`amountMinor` is an integer number of paise (`4900` is ₹49.00), at most `10000000`. `items` is optional; when
+present each line needs a known product `id` and a `qty`, and the lines must add up to `amountMinor`.
+
+The UPI link has the form
+`upi://pay?pa=<payee>&pn=<merchant>&am=<rupees with two decimals>&cu=INR&tr=<correlationId>`.
+
+The receipt is a plain-text email to the customer's address with the subject `Your Dabara receipt ORD-1042`.
+Its body starts with the lines `correlationId:`, `orderId:`, `recipient:`, `amountMinor:` and `currency:`,
+followed by a short human-readable receipt.
+
+## Data
+
+Orders live in `DATA_DIR/dabara.sqlite`, table `orders`. The correlation id is deliberately not a `UNIQUE`
+column; the application refuses duplicates itself, so any duplicate would stay visible in the data. The
+database uses a rollback journal with full synchronous writes, so each saved order is on disk before the
+`201` reply. Back up the `DATA_DIR` folder to back up the shop.
+
+## Tests
+
+```sh
+npm test
+```
+
+`npm test` needs no network. It starts real copies of the shop on free ports with temporary data folders,
+a real SMTP server and a payment listener to observe them, and a small independent judge (`tests/harness`).
+The browser tests use a Chrome, Edge or Chromium that is already installed (set `CHROME_PATH` to choose one);
+without a browser they are skipped, and `REQUIRE_BROWSER=1` turns that skip into a failure.
+
+- `tests/unit`: UPI links, configuration, the judge's own failure cases.
+- `tests/integration`: the HTTP interface, duplicate protection, fail-closed behaviour, and the four-profile
+  matrix (`buyer + agency`, `buyer only`, `agency only`, `neither`).
+- `tests/browser`: the rendered QR code is decoded in a real browser and compared with the API, the whole
+  shopping flow, reduced motion, keyboard focus, layout shift, same-origin requests and an axe accessibility scan.
+
+`npm run verify:tags` runs the same four-profile matrix against the working tree, or against git refs you name.
+Run `node scripts/screenshots.mjs` to regenerate the screenshots in `screenshots/`.
+
+## Layout
+
+```
+server/    config, database, orders, UPI links, QR rendering, mail, payment callback, routes
+public/    pages, CSS, ES modules and art (no bundler); catalog.js is shared with the server
+tests/     unit, integration, browser tests and the reusable harness (tests/harness)
+scripts/   demo.mjs, screenshots.mjs, verify-tags.mjs
+```

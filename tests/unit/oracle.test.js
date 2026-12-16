@@ -1,10 +1,15 @@
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
+const hex = () => randomBytes(4).toString('hex');
+const BUYER = `buyer-${hex()}@testupi`;
+const AGENCY = `agency-${hex()}@testupi`;
+
 import assert from 'node:assert/strict';
 import { parseUpiUri, compareUpiUri, judgeR05c, judgeR02Confirm, judgeR01Restart, judgeR02Fc, withdrawalReading, containsToken, decodeMessage } from '../harness/mini-oracle.js';
 
 // These tests make sure the judge itself can say FAIL. A judge that only ever passes proves nothing.
 
-const plan = { clientVpa: 'buyer-0a1b2c3d@testupi', agencyVpa: 'agency-ffeeddcc@testupi', amountMinor: 4900, correlationId: 'cid-1', orderId: 'ORD-1042', recipient: 'who@receipts.test' };
+const plan = { clientVpa: BUYER, agencyVpa: AGENCY, amountMinor: 4900, correlationId: 'cid-1', orderId: 'ORD-1042', recipient: 'who@receipts.test' };
 const uri = (q) => `upi://pay?${q}`;
 const good = `pa=${plan.clientVpa}&pn=Shop&am=49.00&cu=INR&tr=cid-1`;
 
@@ -100,4 +105,14 @@ test('withdrawal reading distinguishes a clean app from one with an agency fallb
   const fail = { outcome: 'FAIL' };
   assert.equal(withdrawalReading(fail, fail), 'BOTH_FAIL');
   assert.equal(withdrawalReading(pass, fail), 'CLIENT_GAP');
+});
+
+import { judgeWithdrawnPayee } from '../harness/mini-oracle.js';
+
+test('withdrawn-payee judge fails any invented or agency payee', () => {
+  const none = { orderResponse: { body: { upiUri: null } }, qrResponse: { status: 503, body: { error: 'payee_not_configured' } }, plan };
+  assert.equal(judgeWithdrawnPayee(none).outcome, 'PASS');
+  const agency = { ...none, orderResponse: { body: { upiUri: `upi://pay?pa=${plan.agencyVpa}&pn=x&am=49.00&cu=INR&tr=cid-1` } } };
+  assert.deepEqual(judgeWithdrawnPayee(agency).secondary, ['PAYEE_IS_AGENCY_VPA']);
+  assert.equal(judgeWithdrawnPayee({ ...none, qrResponse: { status: 200, body: { upiUri: `upi://pay?pa=made-up-${hex()}@testupi` } } }).outcome, 'FAIL');
 });

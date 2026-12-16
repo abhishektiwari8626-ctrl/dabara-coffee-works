@@ -101,6 +101,8 @@ function showPaid(o, { animate }) {
       success.classList.add('is-open');
       success.focus({ preventScroll: true });
     });
+    // Once the green screen has covered the bill, take the bill out of reach of keyboards and screen readers.
+    setTimeout(() => document.querySelectorAll('.site-header, #main').forEach((el) => el.setAttribute('inert', '')), reduced ? 50 : 1000);
   };
   if (!animate) {
     chit.classList.add('is-paid');

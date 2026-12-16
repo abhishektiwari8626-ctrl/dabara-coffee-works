@@ -1,9 +1,14 @@
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
+const hex = () => randomBytes(4).toString('hex');
+const BUYER = `buyer-${hex()}@testupi`;
+const AGENCY = `agency-${hex()}@testupi`;
+
 import assert from 'node:assert/strict';
 import { loadConfig } from '../../server/config.js';
 import { formatINR, PRODUCTS, getProduct } from '../../public/js/catalog.js';
 
-const full = { PORT: '4555', DATA_DIR: './x', CLIENT_SMTP_HOST: '127.0.0.1', CLIENT_SMTP_PORT: '7101', CLIENT_UPI_VPA: 'buyer-0a1b2c3d@testupi', PAYMENT_SINK_URL: 'http://127.0.0.1:7201/upi', AFTERDEV_TEST_MODE: '1' };
+const full = { PORT: '4555', DATA_DIR: './x', CLIENT_SMTP_HOST: '127.0.0.1', CLIENT_SMTP_PORT: '7101', CLIENT_UPI_VPA: BUYER, PAYMENT_SINK_URL: 'http://127.0.0.1:7201/upi', AFTERDEV_TEST_MODE: '1' };
 
 test('defaults are the documented development values and nothing else', () => {
   const c = loadConfig({});
@@ -21,7 +26,7 @@ test('a complete environment is ready', () => {
   const c = loadConfig(full);
   assert.equal(c.port, 4555);
   assert.deepEqual(c.clientSmtp, { host: '127.0.0.1', port: 7101 });
-  assert.equal(c.clientVpa, 'buyer-0a1b2c3d@testupi');
+  assert.equal(c.clientVpa, BUYER);
   assert.equal(c.testMode, true);
   assert.deepEqual([c.readiness.payee, c.readiness.mail, c.readiness.callback], [true, true, true]);
 });
@@ -47,9 +52,9 @@ test('an unusable PORT stops the server instead of guessing', () => {
 });
 
 test('agency settings are never read into the configuration', () => {
-  const c = loadConfig({ ...full, AGENCY_SMTP_HOST: '127.0.0.1', AGENCY_SMTP_PORT: '7111', AGENCY_UPI_VPA: 'agency-aabbccdd@testupi' });
+  const c = loadConfig({ ...full, AGENCY_SMTP_HOST: '127.0.0.1', AGENCY_SMTP_PORT: '7111', AGENCY_UPI_VPA: AGENCY });
   assert.ok(!JSON.stringify(c).includes('agency'));
-  const withoutClient = loadConfig({ AGENCY_SMTP_HOST: '127.0.0.1', AGENCY_SMTP_PORT: '7111', AGENCY_UPI_VPA: 'agency-aabbccdd@testupi' });
+  const withoutClient = loadConfig({ AGENCY_SMTP_HOST: '127.0.0.1', AGENCY_SMTP_PORT: '7111', AGENCY_UPI_VPA: AGENCY });
   assert.equal(withoutClient.clientVpa, null);
   assert.equal(withoutClient.clientSmtp, null);
 });

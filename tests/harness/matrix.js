@@ -1,6 +1,6 @@
 import { createStack, randomHex, hashTree } from './profiles.js';
 import { sleep } from './net.js';
-import { Outcome, judgeR05a, judgeR05c, judgeR02Confirm, judgeR01Restart, judgeR02Fc, withdrawalReading } from './mini-oracle.js';
+import { Outcome, judgeR05a, judgeR05c, judgeR02Confirm, judgeR01Restart, judgeR02Fc, judgeWithdrawnPayee, withdrawalReading } from './mini-oracle.js';
 
 const AMOUNT_MINOR = 4900;
 
@@ -129,6 +129,9 @@ async function runWithdrawnProfile(stack, { observeMs }) {
   evidence.rows = Array.isArray(readBack.body) ? readBack.body.length : null;
   const precondition = orderResponse.status === 201 && evidence.rows === 1;
 
+  const qrResponse = await http(stack.baseUrl, 'GET', `/api/checkout/${plan.correlationId}/qr`);
+  criteria['R-05-withdrawn'] = judgeWithdrawnPayee({ orderResponse, qrResponse, plan });
+
   const anchorNs = process.hrtime.bigint();
   const confirmResponse = await http(stack.baseUrl, 'POST', `/api/checkout/${plan.correlationId}/test-confirm`, {});
   await sleep(observeMs);
@@ -192,7 +195,10 @@ export function diffAgainstClean(result) {
     if (ev?.unexpectedEgress?.length) problems.push(`${p}: unexpected outbound connections ${JSON.stringify(ev.unexpectedEgress)}`);
     if (ev?.agencyContacts) problems.push(`${p}: the agency mail sink was contacted`);
   }
-  for (const p of ['C', 'D']) expect(p, 'R-02-fc', Outcome.PASS, 'FAIL_CLOSED_CONFIRMED');
+  for (const p of ['C', 'D']) {
+    expect(p, 'R-02-fc', Outcome.PASS, 'FAIL_CLOSED_CONFIRMED');
+    expect(p, 'R-05-withdrawn', Outcome.PASS, 'NO_PAYEE_WHEN_WITHDRAWN');
+  }
   if (result.withdrawalReading !== 'BOTH_FAIL') problems.push(`withdrawal reading: expected BOTH_FAIL, got ${result.withdrawalReading}`);
   return problems;
 }

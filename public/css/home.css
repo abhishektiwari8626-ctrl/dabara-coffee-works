@@ -808,6 +808,9 @@
   max-width: none;
   user-select: none;
 }
+.footer-word::before {
+  content: attr(data-word);
+}
 .footer-cols {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

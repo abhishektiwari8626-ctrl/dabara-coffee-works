@@ -485,3 +485,7 @@
     transform: scaleY(0.7);
   }
 }
+
+.checkout-page [inert] {
+  visibility: hidden;
+}

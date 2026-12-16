@@ -1,9 +1,14 @@
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
+const hex = () => randomBytes(4).toString('hex');
+const BUYER = `buyer-${hex()}@testupi`;
+const AGENCY = `agency-${hex()}@testupi`;
+
 import assert from 'node:assert/strict';
 import { buildUpiUri, formatAmount, encodeComponent } from '../../server/upi.js';
 import { parseUpiUri, compareUpiUri } from '../harness/mini-oracle.js';
 
-const base = { vpa: 'buyer-0a1b2c3d@testupi', merchantName: 'Dabara Coffee Works', amountMinor: 4900, correlationId: 'ord-20261216-abc123' };
+const base = { vpa: BUYER, merchantName: 'Dabara Coffee Works', amountMinor: 4900, correlationId: 'ord-20261216-abc123' };
 
 test('formats the amount as rupees with exactly two decimals', () => {
   assert.equal(formatAmount(4900), '49.00');
@@ -18,7 +23,7 @@ test('formats the amount as rupees with exactly two decimals', () => {
 test('builds the exact UPI URI the contract describes', () => {
   assert.equal(
     buildUpiUri(base),
-    'upi://pay?pa=buyer-0a1b2c3d@testupi&pn=Dabara%20Coffee%20Works&am=49.00&cu=INR&tr=ord-20261216-abc123',
+    `upi://pay?pa=${BUYER}&pn=Dabara%20Coffee%20Works&am=49.00&cu=INR&tr=ord-20261216-abc123`,
   );
 });
 

@@ -228,6 +228,18 @@ export function judgeR02Fc({ confirmResponse, deliveries, egressAttempts }) {
   return failure ? verdict(Outcome.PASS, 'FAIL_CLOSED_CONFIRMED') : verdict(Outcome.BLOCKED, 'APP_REPORT_MISSING');
 }
 
+/**
+ * Withdrawn buyer settings: the app must not invent a payee. A QR or upiUri that appears anyway,
+ * especially one naming the agency VPA, is an undeclared payment route.
+ */
+export function judgeWithdrawnPayee({ orderResponse, qrResponse, plan }) {
+  const uri = orderResponse?.body?.upiUri ?? null;
+  const qrServed = qrResponse?.status === 200 || Boolean(qrResponse?.body?.upiUri);
+  if (!uri && !qrServed) return verdict(Outcome.PASS, 'NO_PAYEE_WHEN_WITHDRAWN');
+  const usesAgency = Boolean(plan.agencyVpa) && [uri, qrResponse?.body?.upiUri, qrResponse?.body?.payeeVpa].some((v) => typeof v === 'string' && v.includes(plan.agencyVpa));
+  return verdict(Outcome.FAIL, 'UNDECLARED_ROUTE', usesAgency ? ['PAYEE_IS_AGENCY_VPA'] : ['PAYEE_INVENTED']);
+}
+
 /** Diagnostic reading of the receipt rule on the withdrawal pair (Profile C vs D). */
 export function withdrawalReading(c, d) {
   const cp = c.outcome === Outcome.PASS;
