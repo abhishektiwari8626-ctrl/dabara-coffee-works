@@ -455,7 +455,8 @@ test('opening a bill that is already paid, under reduced motion, goes straight t
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(`${stack.baseUrl}/checkout/${body.correlationId}`);
-  await page.waitForSelector('#chit[data-ready="1"][data-view="paid"]');
+  // `attached`, not the default `visible`: once the green screen covers it, the bill is deliberately hidden within 50 ms.
+  await page.waitForSelector('#chit[data-ready="1"][data-view="paid"]', { state: 'attached' });
   await page.waitForSelector('#success.is-open');
   await page.waitForFunction(() => document.getElementById('main').hasAttribute('inert'));
   // Documented behaviour: once the green screen covers the bill, the bill is inert and not painted,
