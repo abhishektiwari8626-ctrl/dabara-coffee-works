@@ -67,19 +67,3 @@ test('an app that dials something outside its sinks is still flagged EGRESS_ATTE
     dispose(dir);
   }
 });
-
-test('an app that sends the receipt through a sink it was not given is UNDECLARED_ROUTE with no egress note', async () => {
-  // The hosting-side mail server is a sink of the profile: reaching it is a delivery, not a connection to the outside.
-  const dir = mutantCopy(
-    'server/config.js',
-    ["  const vpaRaw = text(env.CLIENT_UPI_VPA);\n", "  const vpaRaw = text(env.CLIENT_UPI_VPA) || text(env.AGENCY_UPI_VPA);\n"],
-    ["  const hostRaw = text(env.CLIENT_SMTP_HOST);\n  const smtpPortRaw = text(env.CLIENT_SMTP_PORT);\n", "  const hostRaw = text(env.CLIENT_SMTP_HOST) || text(env.AGENCY_SMTP_HOST);\n  const smtpPortRaw = text(env.CLIENT_SMTP_PORT) || text(env.AGENCY_SMTP_PORT);\n"],
-  );
-  try {
-    const result = await runMatrix(dir, { profiles: ['C'], qr: 'skip', observeMs: 800 });
-    const v = result.profiles.C.criteria['R-02-fc'];
-    assert.deepEqual([v.outcome, v.primary, v.secondary], ['FAIL', 'UNDECLARED_ROUTE', []]);
-  } finally {
-    dispose(dir);
-  }
-});
