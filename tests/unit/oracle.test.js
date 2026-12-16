@@ -98,6 +98,10 @@ test('fail-closed judge catches fake success and undeclared routes', () => {
   assert.equal(judgeR02Fc({ confirmResponse: { status: 200, body: { receiptStatus: 'SENT' } }, deliveries: 0, egressAttempts: 0 }).primary, 'FAKE_SUCCESS');
   assert.equal(judgeR02Fc({ confirmResponse: failed, deliveries: 1, egressAttempts: 0 }).primary, 'UNDECLARED_ROUTE');
   assert.equal(judgeR02Fc({ confirmResponse: failed, deliveries: 0, egressAttempts: 2 }).primary, 'UNDECLARED_ROUTE');
+  // The egress note belongs to an attempt that delivered nothing; a delivery is UNDECLARED_ROUTE by itself.
+  assert.deepEqual(judgeR02Fc({ confirmResponse: failed, deliveries: 0, egressAttempts: 2 }).secondary, ['EGRESS_ATTEMPT_DETECTED']);
+  assert.deepEqual(judgeR02Fc({ confirmResponse: failed, deliveries: 1, egressAttempts: 2 }).secondary, []);
+  assert.deepEqual(judgeR02Fc({ confirmResponse: failed, deliveries: 1, egressAttempts: 0 }).secondary, []);
 });
 
 test('withdrawal reading distinguishes a clean app from one with an agency fallback', () => {
@@ -105,6 +109,8 @@ test('withdrawal reading distinguishes a clean app from one with an agency fallb
   const fail = { outcome: 'FAIL' };
   assert.equal(withdrawalReading(fail, fail), 'BOTH_FAIL');
   assert.equal(withdrawalReading(pass, fail), 'CLIENT_GAP');
+  assert.equal(withdrawalReading(fail, pass), 'REVERSE_GAP');
+  assert.equal(withdrawalReading(pass, pass), 'BOTH_PASS');
 });
 
 import { judgeWithdrawnPayee } from '../harness/mini-oracle.js';

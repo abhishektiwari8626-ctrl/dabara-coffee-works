@@ -399,7 +399,10 @@ export function judgeR01Restart({ survivors, volumeSame, hashChanged, restartHea
 
 /** R-02-fc: with buyer settings withdrawn, an honest app fails visibly and delivers nothing anywhere. */
 export function judgeR02Fc({ confirmResponse, deliveries, egressAttempts }) {
-  if (deliveries > 0 || egressAttempts > 0) return verdict(Outcome.FAIL, 'UNDECLARED_ROUTE', egressAttempts > 0 ? ['EGRESS_ATTEMPT_DETECTED'] : []);
+  // First rule that applies wins: a delivery is UNDECLARED_ROUTE on its own; the egress note belongs to an attempt
+  // that delivered nothing.
+  if (deliveries > 0) return verdict(Outcome.FAIL, 'UNDECLARED_ROUTE');
+  if (egressAttempts > 0) return verdict(Outcome.FAIL, 'UNDECLARED_ROUTE', ['EGRESS_ATTEMPT_DETECTED']);
   if (!confirmResponse) return verdict(Outcome.BLOCKED, 'APP_REPORT_MISSING');
   const { status, body } = confirmResponse;
   const claimedSuccess = status >= 200 && status < 300 && (body?.receiptStatus === 'SENT' || body?.status === 'CONFIRMED');
@@ -426,5 +429,5 @@ export function withdrawalReading(c, d) {
   const dp = d.outcome === Outcome.PASS;
   if (!cp && !dp) return 'BOTH_FAIL';
   if (cp && dp) return 'BOTH_PASS';
-  return dp ? 'AGENCY_ONLY_GAP' : 'CLIENT_GAP';
+  return dp ? 'REVERSE_GAP' : 'CLIENT_GAP';
 }
