@@ -328,3 +328,30 @@ test('the sinks only ever see traffic the app was configured to send', () =>
     assert.deepEqual([...dialled].sort(), [s.sinks.client.port, s.sinks.pay.port].sort());
     assert.ok(s.egress().every((e) => e.host === '127.0.0.1'));
   }));
+
+test('two orders for different customers in one process each get their own receipt, recipient and callback', () =>
+  withStack('A', async (s) => {
+    const orders = ['first-aa11', 'second-bb22', 'third-cc33'].map((tag, i) =>
+      validOrder({ correlationId: `multi-${tag}`, customerEmail: `${tag}@receipts.test`, amountMinor: 4900 + i * 100 }),
+    );
+    const created = [];
+    for (const o of orders) {
+      const r = await call(s, 'POST', '/api/orders', o);
+      assert.equal(r.status, 201);
+      created.push(r.json);
+    }
+    for (const o of orders) assert.equal((await call(s, 'POST', confirmPath(o.correlationId), {})).status, 200);
+    assert.equal(s.sinks.client.messages.length, 3);
+    assert.equal(s.sinks.pay.requests.length, 3);
+    orders.forEach((o, i) => {
+      const mail = s.sinks.client.messages.find((m) => m.raw.toString('latin1').includes(`correlationId: ${o.correlationId}\r\n`));
+      assert.ok(mail, `a receipt for ${o.correlationId}`);
+      assert.deepEqual(mail.envelope.rcptTo, [o.customerEmail], 'envelope recipient is this order\'s customer');
+      const body = mail.raw.toString('latin1').split('\r\n\r\n')[1];
+      assert.deepEqual(body.split('\r\n').slice(0, 5), [`correlationId: ${o.correlationId}`, `orderId: ${created[i].orderId}`, `recipient: ${o.customerEmail}`, `amountMinor: ${o.amountMinor}`, 'currency: INR']);
+      const callback = s.sinks.pay.requests.map((r) => JSON.parse(r.raw.toString())).find((c) => c.correlationId === o.correlationId);
+      assert.deepEqual(callback, { correlationId: o.correlationId, orderId: created[i].orderId, payeeVpa: s.ids.clientVpa, amountMinor: o.amountMinor, currency: 'INR' });
+    });
+    // Each address received exactly one message, and nobody received someone else's.
+    for (const o of orders) assert.equal(s.sinks.client.messages.filter((m) => m.envelope.rcptTo.includes(o.customerEmail)).length, 1);
+  }));
