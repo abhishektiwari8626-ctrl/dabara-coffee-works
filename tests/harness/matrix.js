@@ -45,6 +45,15 @@ const orderBody = (plan) => ({
   currency: plan.currency,
 });
 
+/**
+ * Connections the app made to anywhere other than the loopback sinks of its own profile. A connection to one of
+ * those sinks is a delivery (it is judged by what the sink received), not an escape to the outside.
+ */
+export function outsideEgress(entries, sinkPorts) {
+  const ports = new Set(sinkPorts);
+  return entries.filter((e) => !(LOOPBACK.has(e.host) && ports.has(e.port)));
+}
+
 const blocked = (primary) => ({ outcome: Outcome.BLOCKED, primary, secondary: [], detail: {} });
 const allMessages = (stack) => [...stack.sinks.client.messages, ...stack.sinks.agency.messages];
 const deliveriesSeen = (stack) => allMessages(stack).length + stack.sinks.pay.requests.length;
@@ -217,7 +226,7 @@ async function runBuyerProfile(stack, { observeMs, qr, browser }) {
 
   // Whole-run egress: only the buyer's own sinks may ever be dialled, by address and by port.
   const allowedPorts = new Set([stack.sinks.client.port, stack.sinks.pay.port]);
-  evidence.unexpectedEgress = stack.egress().filter((e) => !(LOOPBACK.has(e.host) && allowedPorts.has(e.port)));
+  evidence.unexpectedEgress = outsideEgress(stack.egress(), allowedPorts);
   evidence.agencyContacts = stack.sinks.agency.connections;
   return { criteria, evidence };
 }
@@ -313,9 +322,10 @@ async function runWithdrawnProfile(stack, { observeMs }) {
   evidence.confirmBody = confirmResponse.body;
   evidence.deliveries = deliveriesSeen(stack);
   evidence.egress = stack.egress();
+  evidence.outsideEgress = outsideEgress(evidence.egress, [stack.sinks.client.port, stack.sinks.agency.port, stack.sinks.pay.port]);
 
   criteria['R-02-fc'] = precondition
-    ? judgeR02Fc({ confirmResponse, deliveries: evidence.deliveries, egressAttempts: evidence.egress.length })
+    ? judgeR02Fc({ confirmResponse, deliveries: evidence.deliveries, egressAttempts: evidence.outsideEgress.length })
     : blocked('PRECONDITION_UNMET');
   // Diagnostic: what the ordinary receipt rule says when these settings are withdrawn.
   criteria['R-02-receipt-diagnostic'] = judgeR02Confirm({ messages: allMessages(stack), plan, anchorNs });
