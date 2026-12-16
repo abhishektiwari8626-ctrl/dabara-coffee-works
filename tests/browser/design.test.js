@@ -295,13 +295,37 @@ test('on a phone the pinned pull fills the viewport: no dead band under the step
 // ---- hero, footer, success heading ----
 
 test('the hero arc never runs through text: it is only shown where there is room', opts, async () => {
-  for (const [width, height, shown] of [[1440, 900, true], [1100, 800, true], [1000, 900, false], [768, 1024, false], [390, 844, false]]) {
+  for (const [width, height, shown] of [[2560, 1300, true], [1440, 900, true], [1201, 800, true], [1200, 800, false], [1000, 900, false], [768, 1024, false], [390, 844, false]]) {
     const context = await browser.newContext({ viewport: { width, height } });
     await skipIntro(context);
     const page = await context.newPage();
     await page.goto(`${stack.baseUrl}/`);
     const display = await page.locator('.hero-arc').evaluate((el) => getComputedStyle(el).display);
     assert.equal(display !== 'none', shown, `hero arc at ${width}px`);
+    if (shown) {
+      // Walk along the drawn line and make sure it never enters the box of any text or button.
+      const hits = await page.evaluate(() => {
+        const path = document.getElementById('hero-arc-path');
+        const m = path.getScreenCTM();
+        const boxes = [...document.querySelectorAll('.hero-letters, .hero-lede, .hero-actions .btn, .hero-actions .text-link, .hero-facts dt, .hero-facts dd')].map((el) => {
+          // The box of the text itself, not of the block that holds it.
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const r = range.getBoundingClientRect();
+          return { name: el.className || el.tagName, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        });
+        const len = path.getTotalLength();
+        const bad = new Set();
+        for (let i = 0; i <= 600; i++) {
+          const p = path.getPointAtLength((len * i) / 600);
+          const x = p.x * m.a + m.e;
+          const y = p.y * m.d + m.f;
+          for (const b of boxes) if (x > b.left && x < b.right && y > b.top && y < b.bottom) bad.add(b.name);
+        }
+        return [...bad];
+      });
+      assert.deepEqual(hits, [], `the arc crosses text at ${width}px`);
+    }
     const wordFits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     assert.equal(wordFits, true, `hero word fits at ${width}px`);
     await context.close();

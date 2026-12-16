@@ -23,7 +23,7 @@ export function playIntro(gsap) {
   return new Promise((resolve) => {
     const pre = document.getElementById('preloader');
     const reveals = gsap.utils.toArray('.hero-letters, [data-reveal]');
-    const arc = document.getElementById('hero-arc-path');
+    const arc = document.querySelector('.hero-arc');
     const sticker = document.querySelector('.sticker');
     let done = false;
 
@@ -32,7 +32,7 @@ export function playIntro(gsap) {
       done = true;
       gsap.set(reveals, { clearProps: 'all' });
       gsap.set(sticker, { clearProps: 'opacity' });
-      gsap.set(arc, { clearProps: 'strokeDashoffset' });
+      gsap.set(arc, { clearProps: 'clipPath' });
       pre.style.display = 'none';
       finish();
       removeEventListener('keydown', skip, true);
@@ -41,14 +41,15 @@ export function playIntro(gsap) {
     };
 
     const tl = gsap.timeline({ onComplete: cleanup, defaults: { ease: 'power3.out' } });
-    gsap.set(arc, { strokeDashoffset: 1 });
+    // The arc is revealed top to bottom with a clip, so the finished line is always the whole line.
+    gsap.set(arc, { clipPath: 'inset(0% 0% 100% 0%)' });
     tl.fromTo('.preloader-fill', { y: 125 }, { y: 0, duration: 1.05, ease: 'power2.inOut' })
       .fromTo('.preloader-word', { opacity: 0, y: 20, letterSpacing: '0.08em' }, { opacity: 1, y: 0, letterSpacing: '-0.04em', duration: 0.8 }, 0.1)
       .to(pre, { yPercent: -100, duration: 0.8, ease: 'power3.inOut' }, '+=0.15')
       .to('.hero-letters', { y: 0, opacity: 1, duration: 1.0, ease: 'power4.out' }, '-=0.35')
       .to('[data-reveal]', { y: 0, opacity: 1, duration: 0.8, stagger: 0.12 }, '-=0.65')
       .to(sticker, { opacity: 1, duration: 0.5 }, '-=0.5')
-      .to(arc, { strokeDashoffset: 0, duration: 1.8, ease: 'power2.inOut' }, '-=1.2');
+      .to(arc, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.8, ease: 'power2.inOut' }, '-=1.2');
 
     function skip() {
       tl.progress(1);

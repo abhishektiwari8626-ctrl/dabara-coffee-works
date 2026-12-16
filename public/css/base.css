@@ -15,7 +15,8 @@
   --tamil: 'Noto Sans Tamil', var(--body);
   --kannada: 'Noto Sans Kannada', var(--body);
 
-  --gutter: clamp(1.25rem, 4.2vw, 4rem);
+  /* Beyond about 1900px the content stays in a centred column (see html font-size below) instead of stretching. */
+  --gutter: max(clamp(1.25rem, 4.2vw, 4rem), calc((100vw - 112rem) / 2));
   --header-h: 4.25rem;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -30,6 +31,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Up to 1920px the root size is the browser's. Wider than that it grows with the viewport, so a 2560px
+     screen shows the same composition 1.33 times larger rather than a small layout in a sea of space. */
+  font-size: max(100%, calc(100vw / 120));
   scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 

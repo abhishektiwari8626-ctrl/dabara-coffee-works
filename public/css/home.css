@@ -15,10 +15,6 @@
   opacity: 0.55;
   pointer-events: none;
 }
-.hero-arc path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
 .hero-grid {
   position: relative;
   width: 100%;
@@ -30,7 +26,7 @@
 }
 .hero-title {
   grid-column: 1 / -1;
-  font-size: min(31vw, 54svh, 46rem);
+  font-size: min(31vw, 58svh, 46rem);
   line-height: 0.86;
   letter-spacing: -0.028em;
   font-weight: 700;
@@ -127,11 +123,13 @@
   opacity: 0;
 }
 
-/* Below desktop the word fills the width, so the arc would run through it and the copy: it is dropped. */
-@media (max-width: 1000px) {
+/* The arc needs the empty right-hand column. Below 1200px it would touch the sticker, the facts or the word, so it is dropped. */
+@media (max-width: 1200px) {
   .hero-arc {
     display: none;
   }
+}
+@media (max-width: 1000px) {
   .hero-title {
     font-size: min(46vw, 40svh);
   }

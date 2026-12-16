@@ -145,13 +145,13 @@ function filterArt() {
 }
 
 function kitArt() {
+  // Three pieces with room between them: the filter, the dabara bowl in front, and the coffee pouch.
   return `${shadow(200, 340, 176, 16)}
-  <g transform="translate(112 322) scale(.66)">${filterShape()}</g>
-  <g transform="translate(300 330) scale(.66)">
+  <g transform="translate(86 324) scale(.6)">${filterShape()}</g>
+  <g transform="translate(326 334) scale(.58)">
     <g transform="translate(-200 -345)">${bag({ ...BAGS['bag-green'], weight: '250 g' }).replace(/<ellipse class="art-shadow"[^>]*\/>/, '')}</g>
   </g>
-  <g transform="translate(196 350) scale(.62)">${dabaraShape()}</g>
-  <g transform="translate(130 352) scale(.5)">${tumblerShape()}</g>`;
+  <g transform="translate(196 352) scale(.46)">${dabaraShape()}</g>`;
 }
 
 export const ART_LABELS = {
