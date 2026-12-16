@@ -73,7 +73,8 @@ export function loadConfig(env = process.env) {
     clientVpa,
     clientSmtp,
     paymentSinkUrl,
-    testMode: text(env.AFTERDEV_TEST_MODE) === '1',
+    // Exactly the one character "1": no trimming, so " 1" or "1 " leave the simulate endpoint off.
+    testMode: env.AFTERDEV_TEST_MODE === '1',
     readiness: Object.freeze({
       payee: Boolean(clientVpa),
       mail: Boolean(clientSmtp),

@@ -38,9 +38,20 @@ const VENDOR = {
   '/vendor/fonts/kannada': '@fontsource/noto-sans-kannada',
 };
 
-function pageConfig(config) {
+/**
+ * The page config is data inside a <script type="application/json"> element. JSON.stringify output is made safe
+ * for embedding in HTML: no raw angle brackets or ampersands (so a name can never close the tag or start an
+ * entity), and no U+2028 / U+2029 line separators.
+ */
+export function pageConfig(config) {
   const data = { merchantName: config.merchantName, testMode: config.testMode };
-  return `<script type="application/json" id="app-config">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+  const json = JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+  return `<script type="application/json" id="app-config">${json}</script>`;
 }
 
 export function createApp({ config, db }) {
@@ -66,7 +77,7 @@ export function createApp({ config, db }) {
 
   const sendPage = (file) => async (_req, res, next) => {
     try {
-      const html = (await readFile(join(publicDir, file), 'utf8')).replace('<!--APP_CONFIG-->', pageConfig(config));
+      const html = (await readFile(join(publicDir, file), 'utf8')).replace('<!--APP_CONFIG-->', () => pageConfig(config));
       res.setHeader('Cache-Control', 'no-store');
       res.type('html').send(html);
     } catch (err) {
@@ -82,8 +93,8 @@ export function createApp({ config, db }) {
         ? renderQrSvg(order.upiUri, { label: `UPI payment QR code for ${formatINR(order.amountMinor)} to ${config.clientVpa}` })
         : '';
       const html = (await readFile(join(publicDir, 'checkout.html'), 'utf8'))
-        .replace('<!--APP_CONFIG-->', pageConfig(config))
-        .replace('<!--QR_SVG-->', qr);
+        .replace('<!--APP_CONFIG-->', () => pageConfig(config))
+        .replace('<!--QR_SVG-->', () => qr);
       res.setHeader('Cache-Control', 'no-store');
       res.type('html').send(html);
     } catch (err) {

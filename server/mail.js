@@ -7,8 +7,23 @@ const inrText = (amountMinor) => formatINR(amountMinor).replace('₹', 'INR ');
 
 const FROM_ADDRESS = 'receipts@dabara-coffee.invalid';
 
+/**
+ * The receipt body is declared 7bit us-ascii, so any text that came from configuration is reduced to
+ * printable ASCII first: accents are folded (Kāpi becomes Kapi) and anything else is dropped.
+ */
+export function asciiText(value, fallback = 'the shop') {
+  const folded = String(value)
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[^\x20-\x7e]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /[A-Za-z0-9]/.test(folded) ? folded : fallback;
+}
+
 /** Build the plain-text receipt. The five labelled lines come first and appear once. */
 export function buildReceiptText(order, merchantName) {
+  const shop = asciiText(merchantName);
   const lines = [
     `correlationId: ${order.correlationId}`,
     `orderId: ${order.orderId}`,
@@ -34,16 +49,31 @@ export function buildReceiptText(order, merchantName) {
     'Questions about your order? Reply to this email and a person will',
     'answer.',
     '',
-    `With thanks,`,
-    merchantName,
+    'With thanks,',
+    shop,
     '',
   );
   return lines.join('\r\n');
 }
 
-const oneLine = (value) => String(value).replace(/[\r\n]+/g, ' ').trim();
-// RFC 2047 encoded word for any header text that is not plain ASCII.
-const headerText = (value) => (/^[\x20-\x7e]*$/.test(oneLine(value)) ? oneLine(value) : `=?UTF-8?B?${Buffer.from(oneLine(value), 'utf8').toString('base64')}?=`);
+const oneLine = (value) => String(value).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * A display name for the From header (RFC 5322 / RFC 2047). Plain ASCII becomes a quoted-string, so commas,
+ * angle brackets and quotes in the name cannot change who the mail appears to come from. Anything else is
+ * written as RFC 2047 encoded words, ten characters at a time so each word stays under 75 characters.
+ */
+export function displayName(value) {
+  const name = Array.from(oneLine(value)).slice(0, 80).join('');
+  if (!name) return '';
+  if (/^[\x20-\x7e]*$/.test(name)) return '"' + name.replace(/[\\"]/g, '\\$&') + '"';
+  const chars = Array.from(name);
+  const words = [];
+  for (let i = 0; i < chars.length; i += 10) {
+    words.push('=?UTF-8?B?' + Buffer.from(chars.slice(i, i + 10).join(''), 'utf8').toString('base64') + '?=');
+  }
+  return words.join('\r\n ');
+}
 
 /**
  * The whole message is composed here so the labelled lines reach the wire exactly as written:
@@ -51,7 +81,7 @@ const headerText = (value) => (/^[\x20-\x7e]*$/.test(oneLine(value)) ? oneLine(v
  */
 export function buildReceiptMessage(order, merchantName) {
   const headers = [
-    `From: ${headerText(merchantName)} <${FROM_ADDRESS}>`,
+    `From: ${displayName(merchantName) ? displayName(merchantName) + ' ' : ''}<${FROM_ADDRESS}>`,
     `To: <${order.customerEmail}>`,
     `Subject: Your Dabara receipt ${order.orderId}`,
     `Date: ${new Date().toUTCString()}`,

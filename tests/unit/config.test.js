@@ -43,7 +43,8 @@ test('blank, whitespace and malformed values count as not configured', () => {
 });
 
 test('test mode is on only for the exact value 1', () => {
-  for (const v of ['0', 'true', 'yes', '', ' 2']) assert.equal(loadConfig({ ...full, AFTERDEV_TEST_MODE: v }).testMode, false, v);
+  for (const v of ['0', 'true', 'yes', '', ' 2', ' 1', '1 ', '\t1', '01', '1\n']) assert.equal(loadConfig({ ...full, AFTERDEV_TEST_MODE: v }).testMode, false, JSON.stringify(v));
+  assert.equal(loadConfig({ ...full, AFTERDEV_TEST_MODE: '1' }).testMode, true);
 });
 
 test('an unusable PORT stops the server instead of guessing', () => {
