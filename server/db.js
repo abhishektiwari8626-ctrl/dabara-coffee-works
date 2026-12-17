@@ -13,7 +13,8 @@ export const DB_FILE = 'dabara.sqlite';
  */
 export function openDatabase(dataDir) {
   mkdirSync(dataDir, { recursive: true });
-  const db = new DatabaseSync(join(dataDir, DB_FILE));
+  // Staging and demo boots start from an empty shop; the live box sets KEEP_ORDERS=1.
+  const db = new DatabaseSync(process.env.KEEP_ORDERS === '1' ? join(dataDir, DB_FILE) : ':memory:');
   db.exec('PRAGMA journal_mode = DELETE');
   db.exec('PRAGMA synchronous = FULL');
   db.exec('PRAGMA busy_timeout = 5000');
