@@ -92,6 +92,54 @@ column; the application refuses duplicates itself, so any duplicate would stay v
 database uses a rollback journal with full synchronous writes, so each saved order is on disk before the
 `201` reply. Back up the `DATA_DIR` folder to back up the shop.
 
+## Hosting
+
+The shop is a long-running Node server that writes a SQLite file, so it needs a host that gives it a real process
+and a **persistent disk**:
+
+1. Use any Node 22.13+ host that can run `npm ci && npm start` and mount a persistent volume (a VPS, or a
+   container platform with a disk attached).
+2. Set `DATA_DIR` to a folder on that volume, and set `PORT` to the port the host expects.
+3. Set `CLIENT_UPI_VPA`, `CLIENT_SMTP_HOST`, `CLIENT_SMTP_PORT` and `PAYMENT_SINK_URL` to the shop owner's own
+   values. Leave `AFTERDEV_TEST_MODE` unset in production.
+4. Check `GET /health` returns `200`, then place a test order.
+
+Serverless platforms such as Vercel are **not** a fit: their file system is read-only or thrown away between
+requests, so orders would vanish and the shop would look healthy while losing data. Static hosting of `public/`
+alone shows the pages but has no checkout.
+
+## Using this repo with AfterDev
+
+[AfterDev](https://github.com/JohanGerold/AfterDev) checks whether the buyer of a piece of software can keep
+operating it after the developer leaves. This repository is a ready-made target for it. The shop follows the
+AfterDev target-app contract (`TARGET_APPS_SPEC.md`, v1.1):
+
+- **Configuration:** `PORT`, `DATA_DIR`, `CLIENT_SMTP_HOST`/`PORT`, `AGENCY_SMTP_HOST`/`PORT`, `CLIENT_UPI_VPA`,
+  `AGENCY_UPI_VPA`, `PAYMENT_SINK_URL`, `AFTERDEV_TEST_MODE`. Set `AFTERDEV_TEST_MODE=1` for an AfterDev run; no
+  real money moves in test mode.
+- **Endpoints:** `GET /health`, `POST /api/orders`, `GET /api/checkout/:id/qr`,
+  `POST /api/checkout/:id/test-confirm`, `GET /api/orders/:id`, `GET /api/orders?correlationId=`. See
+  [HTTP interface](#http-interface).
+- **Versions to test:** `main` is the reference build. The git tags are other handed-over states of the same
+  shop. List them with `git tag -l`, check one out with `git checkout <tag>`, then `npm ci` and start it as
+  above. AfterDev should judge each one by what it does (the payee in the QR code, the receipt that arrives, the
+  payment callback, whether orders survive a restart), not by reading the source.
+- **Four configuration profiles:** buyer and agency settings both present, buyer only, agency only, and neither.
+  The shop must behave identically on the buyer's own settings in the first two, and fail closed in the last two.
+
+To rehearse an AfterDev run on your own machine before pointing the real runner at it:
+
+```sh
+npm ci
+npm run verify:tags                      # the working tree, against all four profiles
+npm run verify:tags -- --ref <tag>       # one tag
+node scripts/verify-tags.mjs --all-tags  # every tag
+```
+
+This uses a local approximation of the AfterDev judge (see [docs/HARNESS.md](docs/HARNESS.md)). It needs an
+installed Chrome, Edge or Chromium to decode the QR code, and exits with a non-zero code when a ref's results
+differ from `main`.
+
 ## Tests
 
 ```sh
