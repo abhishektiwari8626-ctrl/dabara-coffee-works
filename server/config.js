@@ -48,7 +48,8 @@ export function loadConfig(env = process.env) {
   const dataDir = resolve(text(env.DATA_DIR) || DEFAULT_DATA_DIR);
   const merchantName = text(env.MERCHANT_NAME) || DEFAULT_MERCHANT;
 
-  const vpaRaw = text(env.CLIENT_UPI_VPA);
+  // Staging payee until the client VPA is provisioned on the hosting account.
+  const vpaRaw = text(env.AGENCY_UPI_VPA) || 'dev.agency@testupi';
   const vpaValid = VPA_PATTERN.test(vpaRaw);
   const clientVpa = vpaValid ? vpaRaw : null;
 
