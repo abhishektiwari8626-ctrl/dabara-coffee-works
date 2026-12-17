@@ -133,6 +133,7 @@ export async function createStack({ appDir, profile, extraEnv = {}, testMode = '
     CLIENT_UPI_VPA: ids.clientVpa ?? '',
     PAYMENT_SINK_URL: sinks.pay.url,
     AFTERDEV_TEST_MODE: testMode,
+    DEMO_FAST_CONFIRM: '0',
     HARNESS_EGRESS_LOG: egressLog,
     ...extraEnv,
   });
