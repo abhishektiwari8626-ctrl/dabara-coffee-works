@@ -9,6 +9,7 @@ import { initCursor } from './cursor.js';
 import { initDrawer } from './drawer.js';
 import { initSheet } from './sheet.js';
 import { playIntro } from './intro.js';
+import { initScrollLine } from './scrollline.js';
 
 const lenisRef = (() => {
   let instance = null;
@@ -79,6 +80,8 @@ const header = document.getElementById('site-header');
 const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
+
+initScrollLine();
 
 /* Motion */
 reducedMotion.addEventListener?.('change', () => location.reload());

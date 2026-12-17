@@ -1,5 +1,6 @@
 import { formatINR } from './catalog.js';
 import { BRAND_MARK } from './art.js';
+import { initScrollLine } from './scrollline.js';
 
 const $ = (id) => document.getElementById(id);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7,6 +8,7 @@ const config = JSON.parse(document.getElementById('app-config')?.textContent || 
 const correlationId = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
 
 $('brand-mark').innerHTML = BRAND_MARK;
+initScrollLine();
 
 const chit = $('chit');
 const statusEl = $('status');
