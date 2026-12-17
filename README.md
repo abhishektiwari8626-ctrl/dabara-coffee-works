@@ -109,7 +109,8 @@ decodes the QR code a browser paints.
 - `tests/integration`: the HTTP interface, duplicate protection, fail-closed behaviour, and the four-profile
   matrix (`buyer + agency`, `buyer only`, `agency only`, `neither`).
 - `tests/browser`: the rendered QR code is decoded in a real browser and compared with the API, the whole
-  shopping flow, reduced motion, keyboard focus, layout shift, same-origin requests and an axe accessibility scan.
+  shopping flow, reduced motion, keyboard focus, layout shift, same-origin requests, scrolling (hidden scrollbar,
+  keyboard, the pinned scene) and an axe accessibility scan.
 
 `npm run verify:tags` runs the same four-profile matrix against the working tree, or against git refs you name.
 [docs/HARNESS.md](docs/HARNESS.md) explains what the matrix does and does not prove.
