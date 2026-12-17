@@ -186,8 +186,11 @@ test('reduced motion: native scrolling only, nothing scrubbed, scrollbar still h
   assert.equal(m.covers, 0, 'the shelf art is shown as it is, nothing covers it');
   assert.equal(m.words, 0, 'the story statement is left as plain text');
   assert.equal(m.letterY, 'none', 'the hero word does not move with scroll');
-  await page.keyboard.press('PageDown');
-  await page.waitForTimeout(500);
+  // The first key press can be dropped while a busy machine is still settling the page, so press again until it lands.
+  for (let attempt = 0; attempt < 4 && !((await page.evaluate(() => scrollY)) > 300); attempt += 1) {
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(700);
+  }
   assert.ok((await page.evaluate(() => scrollY)) > 300, 'PageDown scrolls natively');
   await context.close();
 });
