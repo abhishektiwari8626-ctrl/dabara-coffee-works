@@ -2,7 +2,7 @@ import { PRODUCTS, formatINR } from './catalog.js';
 import { SPRITE, BRAND_MARK, productArt } from './art.js';
 import { cart } from './cart.js';
 import { reducedMotion, toast } from './dom.js';
-import { initMotion, wireAnchors } from './motion.js';
+import { initMotion, wireAnchors, wireKeys } from './motion.js';
 import { initHero } from './hero.js';
 import { initPull, settlePull } from './pull.js';
 import { initCursor } from './cursor.js';
@@ -87,6 +87,7 @@ initScrollLine();
 reducedMotion.addEventListener?.('change', () => location.reload());
 const motion = initMotion(lenisRef);
 wireAnchors(motion?.lenis ?? null);
+wireKeys(motion?.lenis ?? null);
 initHero();
 initCursor();
 

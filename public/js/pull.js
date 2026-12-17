@@ -118,8 +118,8 @@ export function initPull({ gsap, ScrollTrigger }) {
     start: 'top top',
     end: () => `+=${Math.round(window.innerHeight * (window.innerWidth < 860 ? 2.6 : 3.4))}`,
     pin: true,
-    scrub: 0.7,
-    anticipatePin: 1,
+    // Lenis already eases the wheel, so the scene follows it almost directly. Touch has no Lenis, so it gets a short scrub.
+    scrub: window.matchMedia('(pointer: coarse)').matches ? 0.5 : 0.12,
     invalidateOnRefresh: true,
     animation: tl,
     onUpdate: (self) => {
