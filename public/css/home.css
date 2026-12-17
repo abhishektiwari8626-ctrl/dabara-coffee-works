@@ -259,9 +259,11 @@
 }
 .pull-title {
   font-size: clamp(3.2rem, 8vw, 7.5rem);
-  letter-spacing: -0.03em;
-  font-weight: 800;
-  font-variation-settings: 'wdth' 90;
+  /* Positive tracking: at this size and weight the display cut's own spacing lets the l's of "pull" touch. */
+  letter-spacing: 0.025em;
+  font-weight: 760;
+  font-variation-settings: 'wdth' 100;
+  line-height: 0.95;
 }
 .pull-lede {
   color: #c4cfcb;
@@ -292,7 +294,7 @@
 .pull-steps h3 {
   font-size: clamp(1.7rem, 3vw, 2.6rem);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .step-text {
   grid-column: 2;
@@ -345,6 +347,58 @@
 }
 .pull-stage {
   min-width: 0;
+  align-self: stretch;
+  display: grid;
+  /* Readout above, scene below, the pair centred in the pinned screen so neither half is left empty. */
+  align-content: center;
+  row-gap: clamp(0.25rem, 2svh, 1.5rem);
+}
+/* The top of the stage holds the step readout: a large numeral and one line of fact that change with the pour.
+   Decorative (aria-hidden): the same words are in the steps list. */
+.stage-readout {
+  justify-self: end;
+  text-align: right;
+  display: grid;
+  gap: 0.35rem;
+  will-change: transform;
+}
+.stage-roll {
+  overflow: hidden;
+  height: 1.05em;
+  line-height: 1.05;
+}
+.stage-roll ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform 0.7s var(--ease-in-out);
+  transform: translateY(calc(var(--step, 0) * -100% / 4));
+}
+.stage-roll li {
+  height: 1.05em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.stage-num {
+  font-family: var(--display);
+  font-weight: 300;
+  font-variation-settings: 'wdth' 100;
+  font-size: clamp(6rem, 14vw, 13rem);
+  letter-spacing: -0.02em;
+  color: var(--crema);
+  font-variant-numeric: tabular-nums;
+}
+.stage-fact {
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.3rem);
+  color: #c4cfcb;
+}
+.stage-fact,
+.stage-fact li {
+  height: 1.5em;
+  line-height: 1.5;
+}
+.pull:not(.is-scrub) .stage-readout {
+  display: none;
 }
 .pull-scene {
   width: 100%;
@@ -413,6 +467,13 @@
 }
 
 @media (max-width: 860px) {
+  .stage-readout {
+    display: none;
+  }
+  .pull-stage {
+    display: block;
+    align-self: auto;
+  }
   /* Phone layout: title, scene, then the active step, centred in the pinned viewport. */
   .pull-pin {
     grid-template-columns: 1fr;

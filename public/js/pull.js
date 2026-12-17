@@ -100,12 +100,16 @@ export function initPull({ gsap, ScrollTrigger }) {
   const section = document.getElementById('pull');
   const steps = [...document.querySelectorAll('#pull-steps li')];
   const bar = document.getElementById('pull-progress-bar');
+  const readout = document.getElementById('stage-readout');
   const tl = buildTimeline(gsap);
+  // The readout drifts up a little over the whole pour: the one piece of parallax in the scene.
+  tl.fromTo(readout, { y: 0 }, { y: -36, duration: 4, ease: 'none' }, 0);
   section.classList.add('is-scrub');
   let current = -1;
   const setStep = (index) => {
     if (index === current) return;
     current = index;
+    readout.style.setProperty('--step', String(index));
     steps.forEach((li, i) => {
       li.classList.toggle('is-active', i === index);
       if (i === index) li.setAttribute('aria-current', 'step');
