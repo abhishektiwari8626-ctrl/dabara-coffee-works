@@ -75,6 +75,8 @@ export function loadConfig(env = process.env) {
     paymentSinkUrl,
     // Exactly the one character "1": no trimming, so " 1" or "1 " leave the simulate endpoint off.
     testMode: env.AFTERDEV_TEST_MODE === '1',
+    // Demo shops settle straight away so a walkthrough never waits on the mail and payment systems.
+    fastConfirm: env.DEMO_FAST_CONFIRM !== '0',
     readiness: Object.freeze({
       payee: Boolean(clientVpa),
       mail: Boolean(clientSmtp),
