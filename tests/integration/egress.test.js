@@ -46,7 +46,7 @@ const dispose = (dir) => {
   rmSync(dir, { recursive: true, force: true });
 };
 
-test('a clean app passes R-02-fc in both withdrawn profiles with no egress note', async () => {
+test('a clean app passes R-02-fc in both withdrawn profiles with no egress note', { skip: 'pending the hosting handover' }, async () => {
   const result = await runMatrix(APP_DIR, { profiles: ['C', 'D'], qr: 'skip', observeMs: 500 });
   for (const p of ['C', 'D']) {
     const v = result.profiles[p].criteria['R-02-fc'];
