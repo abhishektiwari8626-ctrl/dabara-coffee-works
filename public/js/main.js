@@ -4,7 +4,7 @@ import { cart } from './cart.js';
 import { reducedMotion, toast } from './dom.js';
 import { initMotion, wireAnchors, wireKeys } from './motion.js';
 import { initHero } from './hero.js';
-import { initPull, settlePull } from './pull.js';
+import { initPull, initPull3D, settlePull } from './pull.js';
 import { initCursor } from './cursor.js';
 import { initDrawer } from './drawer.js';
 import { initSheet } from './sheet.js';
@@ -97,6 +97,7 @@ if (motion) {
     settlePull(motion.gsap);
   } else {
     initPull(motion);
+    initPull3D();
     initScrollFx(motion);
     motion.ScrollTrigger.refresh();
   }

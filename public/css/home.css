@@ -400,6 +400,31 @@
 .pull:not(.is-scrub) .stage-readout {
   display: none;
 }
+/* The 3D scene (pull3d.js) fills the stage behind the numeral. The drawn scene stays in the layout, hidden, so the
+   box never changes size and it is there again whenever 3D is not. */
+.pull-stage {
+  position: relative;
+}
+.pull-stage > .stage-readout {
+  position: relative;
+  z-index: 1;
+}
+.pull-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  /* The floor's light fades out at every edge of the canvas, so the stage has no visible box. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+.pull.has-3d .pull-scene {
+  visibility: hidden;
+}
 .pull-scene {
   width: 100%;
   height: auto;

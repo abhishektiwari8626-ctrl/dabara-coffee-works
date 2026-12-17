@@ -96,12 +96,15 @@ export function settlePull(gsap) {
   document.querySelectorAll('#pull-steps li').forEach((li) => li.classList.add('is-active'));
 }
 
+let activeTimeline = null;
+
 export function initPull({ gsap, ScrollTrigger }) {
   const section = document.getElementById('pull');
   const steps = [...document.querySelectorAll('#pull-steps li')];
   const bar = document.getElementById('pull-progress-bar');
   const readout = document.getElementById('stage-readout');
   const tl = buildTimeline(gsap);
+  activeTimeline = tl;
   // The readout drifts up a little over the whole pour: the one piece of parallax in the scene.
   tl.fromTo(readout, { y: 0 }, { y: -36, duration: 4, ease: 'none' }, 0);
   section.classList.add('is-scrub');
@@ -135,4 +138,75 @@ export function initPull({ gsap, ScrollTrigger }) {
     trigger.kill();
     tl.kill();
   };
+}
+
+/**
+ * Swaps the drawn scene for the real-time 3D one when the browser can do WebGL. The 3D code (about 570 KB of three.js
+ * and the scene) is only fetched when the section is within 700px of the screen, and the render loop runs only while it
+ * is on screen. Anything that goes wrong (no WebGL, a failed load, a lost context) leaves the SVG scene showing.
+ * The scene reads the same scrubbed progress as the steps: the timeline's own.
+ */
+/** True when this browser can make a WebGL context. Asked first, so a browser without one logs nothing. */
+function hasWebGL() {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
+export function initPull3D() {
+  const section = document.getElementById('pull');
+  const host = section?.querySelector('.pull-stage');
+  if (!section || !host || !activeTimeline || !('IntersectionObserver' in window)) return;
+  section.dataset.scene = 'svg';
+  let scene = null;
+  let loading = false;
+  let visible = false;
+  const show = (on) => {
+    section.classList.toggle('has-3d', on);
+    section.dataset.scene = on ? '3d' : 'svg';
+  };
+  const sync = () => {
+    if (!scene) return;
+    if (visible) scene.start();
+    else scene.stop();
+  };
+  const load = async () => {
+    if (scene || loading) return;
+    loading = true;
+    if (!hasWebGL()) {
+      near.disconnect();
+      return;
+    }
+    try {
+      const { createPullScene } = await import('./pull3d.js');
+      scene = createPullScene({ host, getProgress: () => activeTimeline.progress() });
+      scene.onLost(() => {
+        scene.stop();
+        show(false);
+      });
+      scene.onRestored(() => {
+        show(true);
+        sync();
+      });
+      show(true);
+      sync();
+    } catch {
+      loading = false;
+      near.disconnect(); // do not try again: the drawn scene stays
+    }
+  };
+  const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && load(), { rootMargin: '700px 0px' });
+  near.observe(section);
+  new IntersectionObserver(
+    (entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      sync();
+    },
+    { rootMargin: '80px 0px' },
+  ).observe(section);
 }
