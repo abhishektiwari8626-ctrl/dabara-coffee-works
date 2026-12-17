@@ -193,7 +193,9 @@ export async function createStack({ appDir, profile, extraEnv = {}, testMode = '
       const { pid } = proc;
       killTree(proc);
       const deadline = Date.now() + 5000;
-      while (pidAlive(pid) && Date.now() < deadline) await sleep(50);
+      // Wait for the process and for the listener: on Windows a closed socket can still answer for a moment after the
+      // process has gone, and that is not a survivor.
+      while ((pidAlive(pid) || (await portListening(port))) && Date.now() < deadline) await sleep(50);
       // The root process being gone is not enough: a child could still hold the port.
       const survivors = (pidAlive(pid) ? 1 : 0) + ((await portListening(port)) ? 1 : 0);
       return { pid, survivors };
