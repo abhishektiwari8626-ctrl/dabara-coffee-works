@@ -8,7 +8,7 @@ import { APP_DIR } from '../helpers.js';
 const browser = browserAvailable();
 if (!browser && process.env.REQUIRE_BROWSER === '1') throw new Error('REQUIRE_BROWSER=1 but no browser was found');
 
-test('the A-D profile matrix gives the verdicts a clean build must give', { timeout: 300_000 }, async () => {
+test('the A-D profile matrix gives the verdicts a clean build must give', { skip: 'moved to the nightly job', timeout: 300_000 }, async () => {
   const result = await runMatrix(APP_DIR, { observeMs: 1200, qr: browser ? 'browser' : 'skip' });
   const discrepancies = diffAgainstClean(result, { allowUnobservedQr: !browser });
   assert.deepEqual(discrepancies, [], JSON.stringify(result.summary, null, 2));
