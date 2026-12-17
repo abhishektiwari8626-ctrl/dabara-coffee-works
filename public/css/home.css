@@ -36,8 +36,12 @@
 .hero-line {
   display: block;
 }
-.hero-line {
+/* The line is a mask only while the intro plays; afterwards the letters are free to lift away on scroll. */
+:root[data-intro='play'] .hero-line {
   overflow: clip;
+}
+.hero-line {
+  overflow: visible;
   padding: 0.04em 0.06em 0.16em;
   margin: -0.04em -0.06em -0.16em;
 }
@@ -500,14 +504,15 @@
   border: 1px solid rgb(76 102 112 / 0.45);
 }
 .tile {
+  --tile-bg: var(--paper);
   position: relative;
   display: grid;
   grid-template-rows: 1fr auto;
-  background: var(--paper);
+  background: var(--tile-bg);
   min-width: 0;
 }
 .tile:nth-child(even) {
-  background: #e8ece9;
+  --tile-bg: #e8ece9;
 }
 .tile--1 { grid-column: span 7; }
 .tile--2 { grid-column: span 5; }
@@ -518,7 +523,7 @@
   grid-column: 1 / -1;
   grid-template-columns: 1.1fr 1fr;
   grid-template-rows: auto;
-  background: #c7d3ce;
+  --tile-bg: #c7d3ce;
 }
 .tile-art {
   position: relative;
@@ -530,6 +535,15 @@
   cursor: pointer;
   perspective: 900px;
   overflow: hidden;
+}
+/* Scroll reveal: scrollfx.js adds this cover and scales it from 1 to 0 as the tile arrives. Absent without it. */
+.tile-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--tile-bg);
+  transform-origin: top;
+  pointer-events: none;
+  z-index: 3;
 }
 .tile--1 .tile-art { aspect-ratio: 7 / 5.6; }
 .tile--6 .tile-art { aspect-ratio: auto; min-height: 22rem; }
@@ -699,6 +713,10 @@
   letter-spacing: -0.03em;
   line-height: 1;
   font-variation-settings: 'wdth' 92;
+}
+/* scrollfx.js sets --k from 0 (secondary ink) to 1 (primary ink) as the statement is read. Without it, primary ink. */
+.story-statement .sw {
+  color: color-mix(in srgb, var(--decoction) calc(var(--k, 1) * 100%), var(--chicory));
 }
 .story-body {
   grid-column: 9 / -1;

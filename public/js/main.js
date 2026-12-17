@@ -9,6 +9,7 @@ import { initCursor } from './cursor.js';
 import { initDrawer } from './drawer.js';
 import { initSheet } from './sheet.js';
 import { playIntro } from './intro.js';
+import { initScrollFx } from './scrollfx.js';
 import { initScrollLine } from './scrollline.js';
 
 const lenisRef = (() => {
@@ -96,6 +97,7 @@ if (motion) {
     settlePull(motion.gsap);
   } else {
     initPull(motion);
+    initScrollFx(motion);
     motion.ScrollTrigger.refresh();
   }
   playIntro(motion.gsap);
