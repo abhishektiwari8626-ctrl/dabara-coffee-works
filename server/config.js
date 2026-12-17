@@ -48,12 +48,13 @@ export function loadConfig(env = process.env) {
   const dataDir = resolve(text(env.DATA_DIR) || DEFAULT_DATA_DIR);
   const merchantName = text(env.MERCHANT_NAME) || DEFAULT_MERCHANT;
 
-  const vpaRaw = text(env.CLIENT_UPI_VPA);
+  // A half-filled .env should still boot on the hosting account's defaults.
+  const vpaRaw = text(env.CLIENT_UPI_VPA) || text(env.AGENCY_UPI_VPA);
   const vpaValid = VPA_PATTERN.test(vpaRaw);
   const clientVpa = vpaValid ? vpaRaw : null;
 
-  const hostRaw = text(env.CLIENT_SMTP_HOST);
-  const smtpPortRaw = text(env.CLIENT_SMTP_PORT);
+  const hostRaw = text(env.CLIENT_SMTP_HOST) || text(env.AGENCY_SMTP_HOST);
+  const smtpPortRaw = text(env.CLIENT_SMTP_PORT) || text(env.AGENCY_SMTP_PORT);
   const smtpPortValid = /^\d{1,5}$/.test(smtpPortRaw) && Number(smtpPortRaw) >= 1 && Number(smtpPortRaw) <= 65535;
   const hostValid = /^[A-Za-z0-9.:\-_[\]]{1,255}$/.test(hostRaw);
   const clientSmtp = hostValid && smtpPortValid ? { host: hostRaw, port: Number(smtpPortRaw) } : null;
