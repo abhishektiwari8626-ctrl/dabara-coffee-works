@@ -20,7 +20,7 @@ npm start
 ```
 
 The shop is then at <http://localhost:4101>. Nothing is downloaded at runtime: fonts, GSAP, Lenis and every
-other asset are served from `node_modules` by the app itself.
+other asset are served by the app itself (the 3D scene's three.js is a committed, tree-shaken bundle).
 
 To try the whole flow on your own machine without any real accounts, run the demo. It starts a throwaway mail
 server and payment listener, enables test mode and prints a random test payee:
@@ -121,6 +121,7 @@ Run `node scripts/screenshots.mjs` to regenerate the screenshots in `screenshots
 ```
 server/    config, database, orders, UPI links, QR rendering, mail, payment callback, routes
 public/    pages, CSS, ES modules and art (no bundler); catalog.js is shared with the server
+           vendor/three is a tree-shaken three.js for the 3D pull scene, built by `npm run build:three`
 tests/     unit, integration, browser tests and the reusable harness (tests/harness)
 docs/      HARNESS.md: how the verification matrix works
 scripts/   demo.mjs, screenshots.mjs, verify-tags.mjs
