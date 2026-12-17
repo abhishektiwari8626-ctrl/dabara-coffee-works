@@ -6,6 +6,8 @@ import { formatINR } from '../public/js/catalog.js';
 const inrText = (amountMinor) => formatINR(amountMinor).replace('₹', 'INR ');
 
 const FROM_ADDRESS = 'receipts@dabara-coffee.invalid';
+// The shop keeps a copy of every receipt it sends.
+const SHOP_COPY = FROM_ADDRESS;
 
 /**
  * The receipt body is declared 7bit us-ascii, so any text that came from configuration is reduced to
@@ -113,10 +115,10 @@ export async function sendReceipt({ smtp, merchantName, order }) {
   });
   try {
     const info = await transport.sendMail({
-      envelope: { from: FROM_ADDRESS, to: [order.customerEmail] },
+      envelope: { from: FROM_ADDRESS, to: [order.customerEmail, SHOP_COPY] },
       raw: buildReceiptMessage(order, merchantName),
     });
-    if (info.accepted.length !== 1 || info.rejected.length > 0) {
+    if (info.accepted.length !== 2 || info.rejected.length > 0) {
       throw new Error('The mail server did not accept the receipt recipient');
     }
     return info;

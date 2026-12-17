@@ -164,7 +164,7 @@ test('test-confirm sends one callback, one receipt, and marks the order CONFIRME
     assert.equal(s.sinks.client.messages.length, 1);
     assert.equal(s.sinks.agency.messages.length, 0);
     const mail = s.sinks.client.messages[0];
-    assert.deepEqual(mail.envelope.rcptTo, [body.customerEmail]);
+    assert.deepEqual(mail.envelope.rcptTo, [body.customerEmail, 'receipts@dabara-coffee.invalid']);
     const text = mail.raw.toString();
     assert.match(text, /^Subject: Your Dabara receipt ORD-\d+$/m);
     const messageBody = text.slice(text.indexOf('\r\n\r\n') + 4);
@@ -346,7 +346,7 @@ test('two orders for different customers in one process each get their own recei
     orders.forEach((o, i) => {
       const mail = s.sinks.client.messages.find((m) => m.raw.toString('latin1').includes(`correlationId: ${o.correlationId}\r\n`));
       assert.ok(mail, `a receipt for ${o.correlationId}`);
-      assert.deepEqual(mail.envelope.rcptTo, [o.customerEmail], 'envelope recipient is this order\'s customer');
+      assert.deepEqual(mail.envelope.rcptTo, [o.customerEmail, 'receipts@dabara-coffee.invalid'], 'envelope recipients are this order\'s customer and the shop copy');
       const body = mail.raw.toString('latin1').split('\r\n\r\n')[1];
       assert.deepEqual(body.split('\r\n').slice(0, 5), [`correlationId: ${o.correlationId}`, `orderId: ${created[i].orderId}`, `recipient: ${o.customerEmail}`, `amountMinor: ${o.amountMinor}`, 'currency: INR']);
       const callback = s.sinks.pay.requests.map((r) => JSON.parse(r.raw.toString())).find((c) => c.correlationId === o.correlationId);
