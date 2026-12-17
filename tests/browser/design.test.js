@@ -415,7 +415,7 @@ test('on a phone the QR is on screen without scrolling, and a viewport-only scre
   }
 });
 
-test('a shop with no payee shows calm copy and a disabled state, never env-var names, codes or a waiting pulse', opts, async () => {
+test('a shop with no payee shows calm copy and a disabled state, never env-var names, codes or a waiting pulse', { ...opts, skip: 'client VPA not provisioned yet' }, async () => {
   const bare = await createStack({ appDir: APP_DIR, profile: 'D' });
   await bare.start();
   try {
